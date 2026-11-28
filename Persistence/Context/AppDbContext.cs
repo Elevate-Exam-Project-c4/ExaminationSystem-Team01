@@ -1,25 +1,86 @@
+using System.Security.Claims;
+using exam_system.Domain.Common;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Entities.Enroll;
 using exam_system.Persistence.Configurations.Extenstions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace exam_system.Persistence.Context;
 
-public class AppDbContext : DbContext
+public class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    IHttpContextAccessor httpContextAccessor) : DbContext(options)
 {
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.UseSqlServer("ConnectionString"); 
-    }
+    public DbSet<Diploma> Diplomas { get; set; }
+    public DbSet<Enrollment> Enrollments { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);                    // required for Identity tables
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-        modelBuilder.UseRestrictDeleteBehavior();              // after the configurations are applied
+        modelBuilder.UseRestrictDeleteBehavior();   // after the configurations are applied
         modelBuilder.ApplySoftDeleteFilter();
     }
 
-    public DbSet<Diploma> Diplomas { get; set; }
-    public DbSet<Enrollment> Enrollments { get; set; }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ApplyAuditAndSoftDelete();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ApplyAuditAndSoftDelete();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private string CurrentUserId => httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "system";   // seed / background jobs / no request for now
+
+    private void ApplyAuditAndSoftDelete()
+    {
+        var now = DateTime.UtcNow;
+        var user = CurrentUserId;
+
+  
+        foreach (var entry in ChangeTracker.Entries<AuditableEntity>().ToList())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    if (entry.Entity.CreatedAt == default)
+                        entry.Entity.CreatedAt = now;
+
+                    if (string.IsNullOrEmpty(entry.Entity.CreatedBy))
+                        entry.Entity.CreatedBy = user;
+
+                    entry.Entity.UpdatedAt = entry.Entity.CreatedAt;
+                    entry.Entity.UpdatedBy = entry.Entity.CreatedBy;
+                    break;
+
+                case EntityState.Modified:
+                    MarkUpdated(entry, now, user);
+                    break;
+
+                case EntityState.Deleted when entry.Entity is SoftDeletableEntity softDeletable:
+                    entry.State = EntityState.Modified;
+                    softDeletable.IsDeleted = true;
+                    softDeletable.DeletedAt = now;
+                    softDeletable.DeletedBy = user;
+                    MarkUpdated(entry, now, user);
+                    break;
+            }
+        }
+    }
+
+    private static void MarkUpdated(EntityEntry<AuditableEntity> entry, DateTime now, string user)
+    {
+        entry.Entity.UpdatedAt = now;
+        entry.Entity.UpdatedBy = user;
+
+        entry.Property(e => e.CreatedAt).IsModified = false;
+        entry.Property(e => e.CreatedBy).IsModified = false;
+    }
 }
