@@ -20,6 +20,5 @@ public class AppDbContext : DbContext
         modelBuilder.ApplySoftDeleteFilter();
     }
 
-    public DbSet<Diploma> Diplomas { get; set; }
-    public DbSet<Enrollment> Enrollments { get; set; }
+
 }

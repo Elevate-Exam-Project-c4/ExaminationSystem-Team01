@@ -15,10 +15,16 @@ namespace exam_system.Persistence.Configurations
             
             builder.HasIndex(aa => new { aa.AttemptId, aa.QuestionId }).IsUnique();
 
+            // FK 1: the answer belongs to that same question in that same attempt
             builder.HasOne(aa => aa.AttemptQuestion)
                 .WithOne(aq => aq.Answer)
-                .HasForeignKey<AttemptAnswer>(aa => new { aa.AttemptId, aa.QuestionId })
-                .OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey<AttemptAnswer>(aa => new { aa.AttemptId, aa.QuestionId });
+
+            // FK 2: the selected choice belongs to that same question in that same attempt
+            builder.HasOne(aa => aa.SelectedChoice)
+                   .WithMany()
+                   .HasForeignKey(aa => new { aa.AttemptId, aa.QuestionId, aa.SelectedChoiceId })
+                   .HasPrincipalKey(aqc => new { aqc.AttemptId, aqc.QuestionId, aqc.ChoiceId });
         }   
     }
 }
