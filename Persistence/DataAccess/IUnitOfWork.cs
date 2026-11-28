@@ -1,5 +1,6 @@
 namespace exam_system.Persistence.DataAccess;
 
-public interface IUnitOfWork
+public interface IUnitOfWork : IDisposable
 {
+    Task<int> SaveChangesAsync();
 }
