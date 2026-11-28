@@ -10,8 +10,8 @@ namespace exam_system.Persistence.Configurations
         {
             builder.HasKey(e => e.Id);
 
-            builder.Property(e => e.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
+            // CreatedAt and UpdatedAt are populated via AppDbContext.SaveChanges in UTC.
         }
-   
+
     }
 }
