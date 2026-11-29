@@ -4,7 +4,6 @@ namespace exam_system.Persistence.Implementation
 {
     public class CurrentUserService : ICurrentUserService
     {   
-        public string? UserId { get; }
         private readonly IHttpContextAccessor _httpContextAccessor;
 
         public CurrentUserService(
@@ -12,12 +11,17 @@ namespace exam_system.Persistence.Implementation
         {
             _httpContextAccessor = httpContextAccessor;
         }
-        public string? GetUserId()
+        public string? UserId
         {
-            return _httpContextAccessor.HttpContext?
-            .User
-            .FindFirstValue(ClaimTypes.NameIdentifier);
+            get
+            {
+                var user = _httpContextAccessor.HttpContext?.User;
+                return user?.Identity?.IsAuthenticated == true
+                    ? user.FindFirstValue(ClaimTypes.NameIdentifier)
+                    : null;
+
+            }
         }
-        
+
     }
 }

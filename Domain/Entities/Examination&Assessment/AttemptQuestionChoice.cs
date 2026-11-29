@@ -1,4 +1,5 @@
-﻿using exam_system.Domain.Common;
+﻿using exam_system.Common.Interfaces;
+using exam_system.Domain.Common;
 using exam_system.Domain.Entities.ContentManagement;
 
 namespace exam_system.Domain.Entities.Examination_Assessment
