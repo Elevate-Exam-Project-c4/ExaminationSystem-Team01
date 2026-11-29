@@ -1,20 +1,31 @@
-using System.Security.Claims;
 using exam_system.Domain.Common;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Entities.Enroll;
+using exam_system.Domain.Entities.Examination_Assessment;
+using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Configurations.Extenstions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Security.Claims;
 
 namespace exam_system.Persistence.Context;
 
-public class AppDbContext(
-    DbContextOptions<AppDbContext> options,
-    IHttpContextAccessor httpContextAccessor) : DbContext(options)
+public class AppDbContext( DbContextOptions<AppDbContext> options,IHttpContextAccessor httpContextAccessor) : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Diploma> Diplomas { get; set; }
     public DbSet<Enrollment> Enrollments { get; set; }
-
+    public DbSet<Quiz> Quizzes { get; set; }
+    public DbSet<Question> Questions { get; set; }
+    public DbSet<Choice> Choices { get; set; }
+    public DbSet<QuestionChoice> QuestionChoices { get; set; }
+    public DbSet<QuizQuestion> QuizQuestions { get; set; }
+    public DbSet<QuizAttempt> QuizAttempts { get; set; }
+    public DbSet<AttemptQuestion> AttemptQuestions { get; set; }
+    public DbSet<AttemptQuestionChoice> AttemptQuestionChoices { get; set; }
+    public DbSet<AttemptAnswer> AttemptAnswers { get; set; }
+    //public DbSet<OtpCode> OtpCodes { get; set; } not now
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
