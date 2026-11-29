@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>exam_system</RootNamespace>
-  </PropertyGroup>
-
+	<PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RootNamespace>exam_system</RootNamespace>
+		<AssemblyName>exam_system</AssemblyName>
+		<UserSecretsId>f0e7a5d4-5856-418b-838e-503d2d0459b8</UserSecretsId>
+	</PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="FluentValidation" Version="12.1.1" />
