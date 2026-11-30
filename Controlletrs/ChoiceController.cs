@@ -1,4 +1,6 @@
 ﻿using exam_system.Features.Choices.AdminCreateChoice;
+using exam_system.Features.Choices.GetChoices;
+using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
 using MediatR;
@@ -19,41 +21,41 @@ namespace exam_system.Controlletrs
         }
         // GET: api/<ChoiceController>
         [HttpGet]
-        public IEnumerable<string> Get()
+        public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get(string? search , PaginationRequest paginationRequest)
         {
-            return new string[] { "value1", "value2" };
+            // ChoiceViewModel should be Dto
+            RequestResponse<PaginatedResult<ChoiceViewModel>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
+            EndPointResponse<PaginatedResult<ChoiceViewModel>> result = ResultMapper.Map(response);
+            return StatusCode(result.StatusCode, result);
         }
 
-        // GET api/<ChoiceController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
+        //// GET api/<ChoiceController>/5
+        //[HttpGet("{id}")]
+        //public string Get(int id)
+        //{
+        //    return "value";
+        //}
 
         // POST api/<ChoiceController>
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] string text)
         {
             RequestResponse<Guid> response = await _mediator.Send(new CreateChoiceCommand(text));
-            EndPointResponse<Guid> result = ResultMapper.Map(
-                response,
-                successMessage: "Choice created successfully.",
-                successStatusCode: 201);
+            EndPointResponse<Guid> result = ResultMapper.Map(response);
 
              return StatusCode(result.StatusCode, result);
         }
 
-        // PUT api/<ChoiceController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+        //// PUT api/<ChoiceController>/5
+        //[HttpPut("{id}")]
+        //public void Put(int id, [FromBody] string value)
+        //{
+        //}
 
-        // DELETE api/<ChoiceController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
-        {
-        }
+        //// DELETE api/<ChoiceController>/5
+        //[HttpDelete("{id}")]
+        //public void Delete(int id)
+        //{
+        //}
     }
 }
