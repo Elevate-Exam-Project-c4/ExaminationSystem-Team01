@@ -18,6 +18,7 @@
 
         public static Error Unexpected(string code, string description, string? field = null) => new(code, description, ErrorType.Unexpected, field);
 
+        public static Error TooManyRequests(string code, string description, string? field = null) => new(code, description, ErrorType.TooManyRequests, field);
 
 
 
