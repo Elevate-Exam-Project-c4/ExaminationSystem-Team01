@@ -1,0 +1,43 @@
+﻿using exam_system.Domain.Entities.ContentManagement;
+using exam_system.Features.Diplomas.AdminBrowseDiplomas.DTOs;
+using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
+using exam_system.Features.Shared.Results;
+using exam_system.Persistence.DataAccess;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
+{
+    public class GetDiplomaAdminQueryHandler : IRequestHandler<GetDiplomaAdminQuery, RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>>
+    {
+        private readonly IGenericRepository<Diploma> _repository;
+
+        public GetDiplomaAdminQueryHandler(IGenericRepository<Diploma> repository)
+        {
+            _repository = repository;
+        }
+
+        public async Task<RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>> Handle(GetDiplomaAdminQuery request, CancellationToken cancellationToken)
+        {
+            var result = _repository.GetAllAsNoTracking();
+
+            var total = await result.CountAsync(cancellationToken);
+
+            var items = await result
+                .OrderBy(d => d.Title).ThenBy(d => d.Id)
+                .Skip((request.PageIndex - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(d => new AdminBrowseDiplomaDto
+                {
+                    Id = d.Id,
+                    Title = d.Title,
+                    Description = d.Description,
+                    QuizCount = d.Quizzes.Count(q => !q.IsDeleted),
+                    EnrollmentCount = d.Enrollments.Count(e => !e.IsDeleted)
+                })
+                .ToListAsync(cancellationToken);
+
+            return RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>.OK(items);
+        }
+    }
+}
