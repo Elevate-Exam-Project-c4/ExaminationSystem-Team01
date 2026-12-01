@@ -12,8 +12,6 @@ namespace exam_system.Infrastructure
             services.AddMemoryCache();
 
             services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
-
-            services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
             services.AddSingleton<IOtpService, MemoryCacheOtpService>();
             services.AddTransient<IEmailSender, SmtpEmailSender>();
 
