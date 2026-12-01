@@ -1,4 +1,5 @@
 using System.Reflection;
+using exam_system.Features.Diplomas.Common;
 using exam_system.Persistence;
 using FluentValidation;
 using MediatR;
@@ -10,6 +11,7 @@ builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
