@@ -46,7 +46,7 @@ namespace exam_system.Features.Choices.UpdateChoice
                 return RequestResponse.Fail(
                     Error.Conflict(
                         "Choice.InUse",
-                        "Choice is linked to an active question. " +
+                        "Choice is linked to a question. " +
                         "Create a new choice instead."));
             }
             choice.Text = request.text.Trim();

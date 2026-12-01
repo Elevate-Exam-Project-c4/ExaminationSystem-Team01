@@ -1,4 +1,5 @@
 ﻿using exam_system.Features.Choices.AdminCreateChoice;
+using exam_system.Features.Choices.DeleteChoice;
 using exam_system.Features.Choices.GetChoices;
 using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
@@ -56,10 +57,12 @@ namespace exam_system.Controlletrs
             return StatusCode(result.StatusCode, result);
         }
 
-        //// DELETE api/<ChoiceController>/5
-        //[HttpDelete("{id}")]
-        //public void Delete(int id)
-        //{
-        //}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            RequestResponse response = await _mediator.Send(new DeleteChoiceCommand(id));
+            EndPointResponse result = ResultMapper.Map(response);
+            return StatusCode(result.StatusCode, result);
+        }
     }
 }
