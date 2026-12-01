@@ -11,7 +11,7 @@ using MediatR;
 
 namespace exam_system.Features.Identity.Register.Orchestrators
 {
-    public  class RegisterOrchestrator: IRequestHandler<RegisterCommand, RequestResponse<RegisterResponseDto>>
+    public class RegisterOrchestrator : IRequestHandler<RegisterCommand, RequestResponse<RegisterResponseDto>>
     {
         private readonly IMediator _mediator;
         private readonly IValidator<RegisterCommand> _validator;
@@ -20,12 +20,10 @@ namespace exam_system.Features.Identity.Register.Orchestrators
         {
             _mediator = mediator;
             _validator = validator;
-         
         }
 
-        public async Task<RequestResponse<RegisterResponseDto>> Handle( RegisterCommand request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<RegisterResponseDto>> Handle(RegisterCommand request, CancellationToken cancellationToken)
         {
-
             #region Valdation [TODO : Pipeline Behavior ]
             var validation = await _validator.ValidateAsync(request, cancellationToken);
             var failure = validation.Errors.FirstOrDefault();
@@ -35,33 +33,29 @@ namespace exam_system.Features.Identity.Register.Orchestrators
                     Error.Validation(
                         string.IsNullOrWhiteSpace(failure.ErrorCode) ? "Validation.Failed" : failure.ErrorCode,
                         failure.ErrorMessage,
-                        char.ToLowerInvariant(failure.PropertyName[0]) + failure.PropertyName[1..])); 
+                        char.ToLowerInvariant(failure.PropertyName[0]) + failure.PropertyName[1..]));
             #endregion
 
-
-            var created = await _mediator.Send(
-                new CreateUserCommand(request.FullName, request.Email, request.Password), cancellationToken);
+            var created = await _mediator.Send(new CreateUserCommand(request.FullName, request.Email, request.Password), cancellationToken);
 
             if (!created.Success)
                 return RequestResponse<RegisterResponseDto>.Fail(created.Errors.ToArray());
 
-            var user = created.Data!;
+            var userId = created.Data;
+            var email = EmailNormalization.Clean(request.Email);
+            var fullName = request.FullName.Trim();
 
-            var success = RequestResponse<RegisterResponseDto>.OK(
-                new RegisterResponseDto(user.UserId, user.Email, AccountStatus.Pending.ToString()));
+            var success = RequestResponse<RegisterResponseDto>.OK(new RegisterResponseDto(userId, email, AccountStatus.Pending.ToString()));
 
-            var issued = await _mediator.Send(
-                new IssueOtpCommand(user.Email, OtpPurpose.EmailVerification), cancellationToken);
+            var issued = await _mediator.Send(new IssueOtpCommand(email, OtpPurpose.EmailVerification), cancellationToken);
 
             if (!issued.Success)
-            {
                 return success;
-            }
 
             if (!issued.Data!.Issued)
                 return success;
 
-            await VerificationEmailDelivery.TrySendAsync(  _mediator, user.UserId, user.Email, user.FullName, issued.Data.Code!, cancellationToken);
+            await VerificationEmailDelivery.TrySendAsync( _mediator, userId, email, fullName, issued.Data.Code!, cancellationToken);
 
             return success;
         }
