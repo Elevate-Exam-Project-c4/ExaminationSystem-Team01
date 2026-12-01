@@ -1,5 +1,6 @@
 ﻿using exam_system.Features.Choices.AdminCreateChoice;
 using exam_system.Features.Choices.GetChoices;
+using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
@@ -19,7 +20,7 @@ namespace exam_system.Controlletrs
         {
             _mediator = mediator;
         }
-        // GET: api/<ChoiceController>
+        
         [HttpGet]
         public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get(string? search , PaginationRequest paginationRequest)
         {
@@ -29,14 +30,14 @@ namespace exam_system.Controlletrs
             return StatusCode(result.StatusCode, result);
         }
 
-        //// GET api/<ChoiceController>/5
+        
         //[HttpGet("{id}")]
         //public string Get(int id)
         //{
         //    return "value";
         //}
 
-        // POST api/<ChoiceController>
+        
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] string text)
         {
@@ -46,11 +47,14 @@ namespace exam_system.Controlletrs
              return StatusCode(result.StatusCode, result);
         }
 
-        //// PUT api/<ChoiceController>/5
-        //[HttpPut("{id}")]
-        //public void Put(int id, [FromBody] string value)
-        //{
-        //}
+        
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Put(Guid id, [FromBody] string Text)
+        {
+            RequestResponse response = await _mediator.Send(new UpdateChoiceCommand(id, Text));
+            EndPointResponse result = ResultMapper.Map(response);
+            return StatusCode(result.StatusCode, result);
+        }
 
         //// DELETE api/<ChoiceController>/5
         //[HttpDelete("{id}")]
