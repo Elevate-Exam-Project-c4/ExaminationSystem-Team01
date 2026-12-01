@@ -1,16 +1,17 @@
 using exam_system.Common.Interfaces;
+using exam_system.Domain.Entities.Identity;
 using exam_system.Persistence.Context;
 using exam_system.Persistence.DataAccess;
 using exam_system.Persistence.Implementation;
 using exam_system.Persistence.Interceptors;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Persistence;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddPersistence(
-        this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddPersistence( this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -24,6 +25,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+        services.AddIdentityCore<ApplicationUser>(options => { options.User.RequireUniqueEmail = true; }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
 
         return services;
     }
