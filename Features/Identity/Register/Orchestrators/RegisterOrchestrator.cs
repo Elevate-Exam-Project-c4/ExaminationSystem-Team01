@@ -11,17 +11,16 @@ using MediatR;
 
 namespace exam_system.Features.Identity.Register.Orchestrators
 {
-    public sealed class RegisterOrchestrator: IRequestHandler<RegisterCommand, RequestResponse<RegisterResponseDto>>
+    public  class RegisterOrchestrator: IRequestHandler<RegisterCommand, RequestResponse<RegisterResponseDto>>
     {
         private readonly IMediator _mediator;
-        private readonly ILogger<RegisterOrchestrator> _logger;
         private readonly IValidator<RegisterCommand> _validator;
 
-        public RegisterOrchestrator(IMediator mediator, IValidator<RegisterCommand> validator, ILogger<RegisterOrchestrator> logger)
+        public RegisterOrchestrator(IMediator mediator, IValidator<RegisterCommand> validator)
         {
             _mediator = mediator;
             _validator = validator;
-            _logger = logger;
+         
         }
 
         public async Task<RequestResponse<RegisterResponseDto>> Handle( RegisterCommand request, CancellationToken cancellationToken)
@@ -56,14 +55,13 @@ namespace exam_system.Features.Identity.Register.Orchestrators
 
             if (!issued.Success)
             {
-                _logger.LogWarning("Could not issue a verification code for user {UserId}.", user.UserId);
                 return success;
             }
 
             if (!issued.Data!.Issued)
                 return success;
 
-            await VerificationEmailDelivery.TrySendAsync(  _mediator, _logger, user.UserId, user.Email, user.FullName, issued.Data.Code!, cancellationToken);
+            await VerificationEmailDelivery.TrySendAsync(  _mediator, user.UserId, user.Email, user.FullName, issued.Data.Code!, cancellationToken);
 
             return success;
         }

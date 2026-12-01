@@ -7,6 +7,8 @@ namespace exam_system.Infrastructure.RateLimiting
     public static class RateLimitPolicies
     {
         public const string Register = "register";
+
+        public const string ResendOtp = "ResendOtp";
     }
 
     public static class RateLimitingExtensions
@@ -37,6 +39,7 @@ namespace exam_system.Infrastructure.RateLimiting
                 };
 
                 options.AddPolicy(RateLimitPolicies.Register, http => PerClientIp(http, permitLimit: 10, TimeSpan.FromMinutes(10)));
+                options.AddPolicy(RateLimitPolicies.ResendOtp, http => PerClientIp(http, permitLimit: 5, TimeSpan.FromMinutes(10)));
             });
 
             return services;
