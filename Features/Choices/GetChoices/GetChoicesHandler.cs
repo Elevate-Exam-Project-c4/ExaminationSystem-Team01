@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Choices.GetChoices
 {
-    public class GetChoicesHandler : IRequestHandler<GetChoicesQuery, RequestResponse<PaginatedResult<ChoiceViewModel>>>
+    public class GetChoicesHandler : IRequestHandler<GetChoicesQuery, RequestResponse<PaginatedResult<ChoiceDto>>>
     {
         private readonly IGenericRepository<Choice> _choiceRepository;
         public GetChoicesHandler(IGenericRepository<Choice> choiceRepository)
@@ -15,14 +15,14 @@ namespace exam_system.Features.Choices.GetChoices
             _choiceRepository = choiceRepository;
         }
 
-        public async Task<RequestResponse<PaginatedResult<ChoiceViewModel>>> Handle(GetChoicesQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<PaginatedResult<ChoiceDto>>> Handle(GetChoicesQuery request, CancellationToken cancellationToken)
         {
 
             if (request.paginationRequest.PageNumber < 1 ||
                 (request.paginationRequest.PageNumber - 1) *
                 request.paginationRequest.PageSize > int.MaxValue)
                         {
-                            return RequestResponse<PaginatedResult<ChoiceViewModel>>.Fail(
+                            return RequestResponse<PaginatedResult<ChoiceDto>>.Fail(
                                 Error.Validation(
                                     "Pagination.InvalidPageNumber",
                                     "Page number is invalid.",
@@ -37,10 +37,10 @@ namespace exam_system.Features.Choices.GetChoices
             {
                 choices = choices.Where(c => c.Text.Contains(request.search));
             }
-            PaginatedResult<ChoiceViewModel> paginatedResult = await choices.OrderBy(c => c.Text).ThenBy(c => c.Id)
-                .Select(c => new ChoiceViewModel { Id = c.Id, Text = c.Text })
+            PaginatedResult<ChoiceDto> paginatedResult = await choices.OrderBy(c => c.Text).ThenBy(c => c.Id)
+                .Select(c => new ChoiceDto { Id = c.Id, Text = c.Text })
                 .ToPagedResultAsync(request.paginationRequest, cancellationToken);
-           return RequestResponse<PaginatedResult<ChoiceViewModel>>.OK(paginatedResult);
+           return RequestResponse<PaginatedResult<ChoiceDto>>.OK(paginatedResult);
 
 
         }

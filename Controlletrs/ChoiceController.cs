@@ -24,10 +24,14 @@ namespace exam_system.Controlletrs
         
         [HttpGet]
         public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get(string? search , PaginationRequest paginationRequest)
-        {
-            // ChoiceViewModel should be Dto
-            RequestResponse<PaginatedResult<ChoiceViewModel>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
-            EndPointResponse<PaginatedResult<ChoiceViewModel>> result = ResultMapper.Map(response);
+        { 
+            RequestResponse<PaginatedResult<ChoiceDto>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
+            if(!response.Success)
+            {
+                var result = EndPointResponse<PaginatedResult<ChoiceViewModel>>.OK(new  );
+                return StatusCode(result.StatusCode, result);
+            }
+            EndPointResponse<PaginatedResult<ChoiceViewModel>> result = 
             return StatusCode(result.StatusCode, result);
         }
 

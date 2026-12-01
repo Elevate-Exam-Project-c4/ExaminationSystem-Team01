@@ -4,6 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Choices.GetChoices
 {
-    public record GetChoicesQuery(string search, PaginationRequest paginationRequest) : IRequest<RequestResponse<PaginatedResult<ChoiceViewModel>>>;
+    public record GetChoicesQuery(string search, PaginationRequest paginationRequest) : IRequest<RequestResponse<PaginatedResult<ChoiceDto>>>;
    
 }
