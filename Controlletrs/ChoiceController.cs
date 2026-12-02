@@ -4,11 +4,9 @@ using exam_system.Features.Choices.GetChoices;
 using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace exam_system.Controlletrs
 {
@@ -28,11 +26,21 @@ namespace exam_system.Controlletrs
             RequestResponse<PaginatedResult<ChoiceDto>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
             if(!response.Success)
             {
-                var result = EndPointResponse<PaginatedResult<ChoiceViewModel>>.OK(new  );
+                var result = EndPointResponse<PaginatedResult<ChoiceViewModel>>.OK(new PaginatedResult<ChoiceViewModel>
+                {
+                    Items = response.Data.Items.Select(c => new ChoiceViewModel { Id = c.Id, Text = c.Text }).ToList(),
+                    PageNumber = response.Data.PageNumber,
+                    PageSize = response.Data.PageSize,
+                    TotalCount = response.Data.TotalCount
+                });
+
                 return StatusCode(result.StatusCode, result);
             }
-            EndPointResponse<PaginatedResult<ChoiceViewModel>> result = 
-            return StatusCode(result.StatusCode, result);
+
+            var failure = EndPointResponse<PaginatedResult<ChoiceViewModel>>
+            .Fail(ResultMapper.GetFailureStatusCode(response.Errors), "Request failed", ResultMapper.MapErrors(response.Errors));
+
+            return StatusCode(failure.StatusCode, failure);
         }
 
         

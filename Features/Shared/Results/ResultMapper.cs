@@ -1,81 +1,80 @@
 ﻿namespace exam_system.Features.Shared.Results
 {
 
-    namespace exam_system.Features.Shared.Results
+    
+    public static class ResultMapper
     {
-        public static class ResultMapper
+        private static int MapStatusCode(ErrorType type) => type switch
         {
-            private static int MapStatusCode(ErrorType type) => type switch
-            {
-                ErrorType.Validation => 400,
-                ErrorType.NotFound => 404,
-                ErrorType.Conflict => 409,
-                ErrorType.Unauthorized => 401,
-                ErrorType.Forbidden => 403,
-                ErrorType.Unexpected => 500,
-                _ => 500
-            };
+            ErrorType.Validation => 400,
+            ErrorType.NotFound => 404,
+            ErrorType.Conflict => 409,
+            ErrorType.Unauthorized => 401,
+            ErrorType.Forbidden => 403,
+            ErrorType.Unexpected => 500,
+            _ => 500
+        };
 
-            private static int GetFailureStatusCode(
-                IReadOnlyList<Error> errors)
-            {
-                if (errors.Count == 0)
-                    throw new InvalidOperationException(
-                        "A failed result must contain an error.");
+        public static int GetFailureStatusCode(
+            IReadOnlyList<Error> errors)
+        {
+            if (errors.Count == 0)
+                throw new InvalidOperationException(
+                    "A failed result must contain an error.");
 
-                if (errors.Count > 1 &&
-                    errors.Any(e => e.Type != ErrorType.Validation))
-                    throw new InvalidOperationException(
-                        "Only validation errors may be aggregated.");
+            if (errors.Count > 1 &&
+                errors.Any(e => e.Type != ErrorType.Validation))
+                throw new InvalidOperationException(
+                    "Only validation errors may be aggregated.");
 
-                return MapStatusCode(errors[0].Type);
-            }
+            return MapStatusCode(errors[0].Type);
+        }
 
-            private static IReadOnlyList<EndpointError> MapErrors(
-                IReadOnlyList<Error> errors)
-                => errors.Select(e => new EndpointError(
-                    Code: e.Code,
-                    Description: e.Description,
-                    Type: e.Type.ToString(),
-                    Field: e.Field
-                )).ToArray();
+        public static IReadOnlyList<EndpointError> MapErrors(
+            IReadOnlyList<Error> errors)
+            => errors.Select(e => new EndpointError(
+                Code: e.Code,
+                Description: e.Description,
+                Type: e.Type.ToString(),
+                Field: e.Field
+            )).ToArray();
 
-            public static EndPointResponse Map(
-                RequestResponse result,
-                string successMessage = "",
-                int successStatusCode = 200)
-            {
-                ArgumentNullException.ThrowIfNull(result);
+        public static EndPointResponse Map(
+            RequestResponse result,
+            string successMessage = "",
+            int successStatusCode = 200)
+        {
+            ArgumentNullException.ThrowIfNull(result);
 
-                if (result.Success)
-                    return EndPointResponse.OK(
-                        successStatusCode,
-                        successMessage);
+            if (result.Success)
+                return EndPointResponse.OK(
+                    successStatusCode,
+                    successMessage);
 
-                return EndPointResponse.Fail(
-                    statusCode: GetFailureStatusCode(result.Errors),
-                    msg: "Request failed",
-                    errors: MapErrors(result.Errors));
-            }
+            return EndPointResponse.Fail(
+                statusCode: GetFailureStatusCode(result.Errors),
+                msg: "Request failed",
+                errors: MapErrors(result.Errors));
+        }
 
-            public static EndPointResponse<T> Map<T>(
-                RequestResponse<T> result,
-                string successMessage = "",
-                int successStatusCode = 200)
-            {
-                ArgumentNullException.ThrowIfNull(result);
+        public static EndPointResponse<T> Map<T>(
+            RequestResponse<T> result,
+            string successMessage = "",
+            int successStatusCode = 200)
+        {
+            ArgumentNullException.ThrowIfNull(result);
 
-                if (result.Success)
-                    return EndPointResponse<T>.OK(
-                        result.Data,
-                        successStatusCode,
-                        successMessage);
+            if (result.Success)
+                return EndPointResponse<T>.OK(
+                    result.Data,
+                    successStatusCode,
+                    successMessage);
 
-                return EndPointResponse<T>.Fail(
-                    statusCode: GetFailureStatusCode(result.Errors),
-                    msg: "Request failed",
-                    errors: MapErrors(result.Errors));
-            }
+            return EndPointResponse<T>.Fail(
+                statusCode: GetFailureStatusCode(result.Errors),
+                msg: "Request failed",
+                errors: MapErrors(result.Errors));
         }
     }
+    
 }
