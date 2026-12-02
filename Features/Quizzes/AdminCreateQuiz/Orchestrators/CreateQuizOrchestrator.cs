@@ -3,4 +3,4 @@ using exam_system.Features.Shared.Results;
 using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminCreateQuiz.Orchestrators;
-public record CreateQuizOrchestratorCommand(Guid DiplomaId, CreateQuizDto Request): IRequest<RequestResponse<int>>;
+public record CreateQuizOrchestratorCommand(Guid DiplomaId, CreateQuizDto Request): IRequest<RequestResponse<Guid>>;

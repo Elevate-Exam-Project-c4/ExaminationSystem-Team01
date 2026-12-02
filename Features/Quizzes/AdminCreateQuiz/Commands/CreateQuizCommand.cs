@@ -4,5 +4,5 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminCreateQuiz.Commands;
 
-public sealed record CreateQuizCommand(Guid DiplomaId, CreateQuizDto Request): IRequest<RequestResponse<int>>;
+public sealed record CreateQuizCommand(Guid DiplomaId, CreateQuizDto Request): IRequest<RequestResponse<Guid>>;
 

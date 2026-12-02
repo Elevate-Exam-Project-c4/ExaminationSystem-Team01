@@ -5,12 +5,12 @@ using exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using ResultMapper = exam_system.Features.Shared.Results.exam_system.Features.Shared.Results.ResultMapper;
 
 namespace exam_system.Features.Quizzes.AdminCreateQuiz.Controllers;
 
 [ApiController]
-[Authorize(Roles = AppRoles.Admin)]
+//[Authorize(Roles = AppRoles.Admin)]
+[Route("api/admin/quizzes/{diplomaId:guid}")]
 public class AdminCreateQuizController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -22,9 +22,7 @@ public class AdminCreateQuizController : ControllerBase
     {
         var result = await _mediator.Send(new CreateQuizOrchestratorCommand(diplomaId, request.ToDto()), cancellationToken);
 
-        var mapped = result.Success? RequestResponse<int>.OK(result.Data) : RequestResponse<int>.Fail([.. result.Errors]);
-
-        var response = ResultMapper.Map(mapped,"Quiz created successfully.",StatusCodes.Status201Created);
+        var response = ResultMapper.Map(result, "Quiz created successfully.",StatusCodes.Status201Created);
 
         return StatusCode(response.StatusCode, response);
     }

@@ -8,7 +8,7 @@ using exam_system.Persistence.DataAccess;
 using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminCreateQuiz.Handlers;
-public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand, RequestResponse<int>>
+public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand, RequestResponse<Guid>>
 {
     private readonly IGenericRepository<Quiz> _quizRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -19,7 +19,7 @@ public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand,
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<RequestResponse<int>> Handle(CreateQuizCommand request,CancellationToken cancellationToken)
+    public async Task<RequestResponse<Guid>> Handle(CreateQuizCommand request,CancellationToken cancellationToken)
     {
         var dto = request.Request;
         var quiz = new Quiz
@@ -31,7 +31,7 @@ public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand,
             StartDate = QuizSettingsValidatorExtensions.NormalizeToUtc(dto.StartDate),
             EndDate = QuizSettingsValidatorExtensions.NormalizeToUtc(dto.EndDate),
             DurationMinutes = dto.DurationMinutes,
-            PassScore = dto.PassScore ?? QuizSettingsValidatorExtensions.DefaultPassScore,
+            PassScore = dto.PassScore == default ? QuizSettingsValidatorExtensions.DefaultPassScore : dto.PassScore,
             MaxAttempts = dto.MaxAttempts,
             Status = QuizStatus.Draft,
             PublishedAt = null
@@ -40,6 +40,6 @@ public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand,
         _quizRepository.Add(quiz);
         int result = await _unitOfWork.SaveChangesAsync(cancellationToken); 
 
-        return RequestResponse<int>.OK(result);
+        return RequestResponse<Guid>.OK(quiz.Id);
     }
 }
