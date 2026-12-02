@@ -1,7 +1,5 @@
 ﻿namespace exam_system.Features.Shared.Results
 {
-
-    
     public static class ResultMapper
     {
         private static int MapStatusCode(ErrorType type) => type switch
@@ -12,6 +10,7 @@
             ErrorType.Unauthorized => 401,
             ErrorType.Forbidden => 403,
             ErrorType.Unexpected => 500,
+            ErrorType.TooManyRequests => 429,
             _ => 500
         };
 
