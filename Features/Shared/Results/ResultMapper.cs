@@ -14,7 +14,7 @@
             _ => 500
         };
 
-        private static int GetFailureStatusCode(
+        public static int GetFailureStatusCode(
             IReadOnlyList<Error> errors)
         {
             if (errors.Count == 0)
@@ -29,7 +29,7 @@
             return MapStatusCode(errors[0].Type);
         }
 
-        private static IReadOnlyList<EndpointError> MapErrors(
+        public static IReadOnlyList<EndpointError> MapErrors(
             IReadOnlyList<Error> errors)
             => errors.Select(e => new EndpointError(
                 Code: e.Code,
@@ -75,4 +75,5 @@
                 errors: MapErrors(result.Errors));
         }
     }
+    
 }
