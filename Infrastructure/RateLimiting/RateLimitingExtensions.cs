@@ -9,6 +9,8 @@ namespace exam_system.Infrastructure.RateLimiting
         public const string Register = "register";
 
         public const string ResendOtp = "ResendOtp";
+
+        public const string VerifyEmailOtp = "VerifyEmailOtp";
     }
 
     public static class RateLimitingExtensions
@@ -40,12 +42,13 @@ namespace exam_system.Infrastructure.RateLimiting
 
                 options.AddPolicy(RateLimitPolicies.Register, http => PerClientIp(http, permitLimit: 10, TimeSpan.FromMinutes(10)));
                 options.AddPolicy(RateLimitPolicies.ResendOtp, http => PerClientIp(http, permitLimit: 5, TimeSpan.FromMinutes(10)));
+                options.AddPolicy(RateLimitPolicies.VerifyEmailOtp, http => PerClientIp(http, permitLimit: 10, TimeSpan.FromMinutes(10)));
             });
 
             return services;
         }
 
-        private static RateLimitPartition<string> PerClientIp(HttpContext http, int permitLimit, TimeSpan window)  => RateLimitPartition.GetFixedWindowLimiter(
+        private static RateLimitPartition<string> PerClientIp(HttpContext http, int permitLimit, TimeSpan window) => RateLimitPartition.GetFixedWindowLimiter(
                 http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
