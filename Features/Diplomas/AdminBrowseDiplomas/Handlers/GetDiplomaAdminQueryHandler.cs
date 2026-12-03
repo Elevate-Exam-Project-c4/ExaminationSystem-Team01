@@ -1,6 +1,7 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.DTOs;
 using exam_system.Features.Diplomas.AdminBrowseDiplomas.Queries;
+using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
 {
-    public class GetDiplomaAdminQueryHandler : IRequestHandler<GetDiplomaAdminQuery, RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>>
+    public class GetDiplomaAdminQueryHandler : IRequestHandler<GetDiplomaAdminQuery, RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>>
     {
         private readonly IGenericRepository<Diploma> _repository;
 
@@ -17,7 +18,7 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
             _repository = repository;
         }
 
-        public async Task<RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>> Handle(GetDiplomaAdminQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>> Handle(GetDiplomaAdminQuery request, CancellationToken cancellationToken)
         {
             var result = _repository.GetAllAsNoTracking();
 
@@ -37,7 +38,18 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
                 })
                 .ToListAsync(cancellationToken);
 
-            return RequestResponse<IEnumerable<AdminBrowseDiplomaDto>>.OK(items);
+
+            var paginatedResult = new PaginatedResult<AdminBrowseDiplomaDto>
+            {
+                Items = items,
+                TotalCount = total,
+                PageNumber = request.PageIndex,
+                PageSize = request.PageSize
+            };
+
+            return RequestResponse<PaginatedResult<AdminBrowseDiplomaDto>>.OK(
+                paginatedResult
+            );
         }
     }
 }
