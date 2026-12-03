@@ -5,7 +5,7 @@ using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Diplomas.AdminGetDiplomaDetail.Queries;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
+using exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,8 +27,7 @@ namespace exam_system.Controllers
         {
             var result = await _mediator.Send(new CreateDiplomaCommand(viewModel.Title, viewModel.Description), cancellationToken);
 
-            var response = ResultMapper.Map(
-                result, "Diploma created successfully", 201);
+            var response = ResultMapper.Map(result, "Diploma created successfully", 201);
 
             return StatusCode(response.StatusCode, response);
         }
