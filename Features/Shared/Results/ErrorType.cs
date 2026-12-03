@@ -7,6 +7,7 @@
         Conflict,
         Unauthorized,
         Forbidden,
-        Unexpected
+        Unexpected,
+        TooManyRequests
     }
 }
