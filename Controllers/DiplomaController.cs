@@ -6,7 +6,7 @@ using exam_system.Features.Diplomas.AdminGetDiplomaDetail.Queries;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
 using exam_system.Features.Shared;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
+using exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

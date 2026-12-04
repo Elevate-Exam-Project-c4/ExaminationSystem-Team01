@@ -3,7 +3,6 @@ using exam_system.Features.Diplomas.BrowseDiplomas.Queries;
 using exam_system.Features.Diplomas.BrowseDiplomas.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

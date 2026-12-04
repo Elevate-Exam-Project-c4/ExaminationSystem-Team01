@@ -1,7 +1,6 @@
 ﻿using exam_system.Features.Diplomas.EnrollDiploma.Commands;
 using exam_system.Features.Diplomas.EnrollDiploma.Orchestrators;
 using exam_system.Features.Shared.Results;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
