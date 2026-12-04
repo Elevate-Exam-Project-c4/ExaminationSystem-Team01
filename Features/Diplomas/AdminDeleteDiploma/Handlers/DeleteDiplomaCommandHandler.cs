@@ -35,7 +35,7 @@ namespace exam_system.Features.Diplomas.AdminDeleteDiploma.Handlers
             if (hasActiveEnrollment)
             {
                 return RequestResponse.Fail(
-                    Error.Validation("Diploma.HasActiveEnrollments", "Cannot delete diploma with active enrollments")
+                    Error.Conflict("Diploma.HasActiveEnrollments", "Cannot delete diploma with active enrollments")
                     );
             }
 
