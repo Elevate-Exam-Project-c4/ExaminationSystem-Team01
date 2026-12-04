@@ -29,8 +29,7 @@ namespace exam_system.Controllers
         {
             var result = await _mediator.Send(new CreateDiplomaCommand(viewModel.Title, viewModel.Description), cancellationToken);
 
-            var response = ResultMapper.Map(
-                result, "Diploma created successfully", 201);
+            var response = ResultMapper.Map(result, "Diploma created successfully", 201);
 
             return StatusCode(response.StatusCode, response);
         }
