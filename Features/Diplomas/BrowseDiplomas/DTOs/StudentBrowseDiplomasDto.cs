@@ -10,5 +10,6 @@
         public int AttemptedQuizzesCount { get; set; }
         public int PassedCount { get; set; }
         public int Progress { get; set; }
+        public bool IsCompleted => PublishedQuizzesCount > 0 && PassedCount == PublishedQuizzesCount;
     }
 }

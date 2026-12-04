@@ -59,7 +59,8 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Controllers
             PublishedQuizzesCount = d.PublishedQuizzesCount,
             AttemptedQuizzesCount = d.AttemptedQuizzesCount,
             PassedCount = d.PassedCount,
-            Progress = d.Progress
+            Progress = d.Progress,
+            IsCompleted = d.IsCompleted
         };
     }
 }

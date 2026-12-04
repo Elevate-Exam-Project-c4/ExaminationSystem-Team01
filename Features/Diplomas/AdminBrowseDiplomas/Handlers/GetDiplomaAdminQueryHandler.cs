@@ -24,9 +24,11 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Handlers
 
             var total = await result.CountAsync(cancellationToken);
 
+            var offset = checked((int)(((long)request.PageIndex - 1) * request.PageSize));
+
             var items = await result
                 .OrderBy(d => d.Title).ThenBy(d => d.Id)
-                .Skip((request.PageIndex - 1) * request.PageSize)
+                .Skip(offset)
                 .Take(request.PageSize)
                 .Select(d => new AdminBrowseDiplomaDto
                 {

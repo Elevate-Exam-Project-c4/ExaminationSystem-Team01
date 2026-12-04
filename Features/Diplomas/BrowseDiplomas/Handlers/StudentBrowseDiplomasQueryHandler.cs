@@ -25,17 +25,20 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Handlers
 
         public async Task<RequestResponse<PaginatedResult<StudentBrowseDiplomasDto>>> Handle(StudentBrowseDiplomasQuery request, CancellationToken cancellationToken)
         {
+            if (!Guid.TryParse(_currentUser.UserId, out var studentId))
+                return RequestResponse<PaginatedResult<StudentBrowseDiplomasDto>>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
+
             var result = _repository.GetAllAsNoTracking()
                 .Where(d => d.Quizzes.Any(q => q.Status == QuizStatus.Published && !q.IsDeleted));
 
             var total = await result.CountAsync(cancellationToken);
 
-            if (!Guid.TryParse(_currentUser.UserId, out var studentId))
-                return RequestResponse<PaginatedResult<StudentBrowseDiplomasDto>>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
+            
+            var offset = checked((int)(((long)request.PageIndex - 1) * request.PageSize));
 
             var items = await result
             .OrderBy(d => d.Title).ThenBy(d => d.Id)
-            .Skip((request.PageIndex - 1) * request.PageSize)
+            .Skip(offset)
             .Take(request.PageSize)
             .Select(d => new StudentBrowseDiplomasDto
             {
@@ -43,14 +46,25 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Handlers
                 Title = d.Title,
                 Description = d.Description,
                 IsEnrolled = d.Enrollments.Any(e => e.StudentId == studentId && !e.IsDeleted),
+
                 PublishedQuizzesCount = d.Quizzes.Count(q => q.Status == QuizStatus.Published),
+
                 AttemptedQuizzesCount = d.Quizzes.Count(q => q.Status == QuizStatus.Published
-                    && q.Attempts.Any(a => a.StudentId == studentId && a.Status != AttemptStatus.Submitted)),
+                    && q.Attempts.Any(a => a.StudentId == studentId 
+                                      && (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut))),
+
                 PassedCount = d.Quizzes.Count(q => q.Status == QuizStatus.Published
-                    && q.Attempts.Any(a => a.StudentId == studentId && a.Status != AttemptStatus.Submitted
-                    && a.Passed == true))
+                    && q.Attempts.Any(a => a.StudentId == studentId
+                                    && (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut)
+                                    && a.Passed == true))
             })
             .ToListAsync(cancellationToken);
+
+            foreach(var item in items)
+            {
+                item.Progress = item.PublishedQuizzesCount == 0 ? 0 : 
+                    (int) (100L * item.PassedCount / item.PublishedQuizzesCount);
+            }
 
             var paginatedResult = new PaginatedResult<StudentBrowseDiplomasDto>
             {
