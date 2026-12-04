@@ -74,6 +74,28 @@
                 msg: "Request failed",
                 errors: MapErrors(result.Errors));
         }
+        public static EndPointResponse<VM> Map<DTO, VM>(
+            RequestResponse<DTO> result,
+            Func<DTO, VM> mapper,
+            string successMessage = "",
+            int successStatusCode = 200)
+        {
+            ArgumentNullException.ThrowIfNull(result);
+            ArgumentNullException.ThrowIfNull(mapper);
+
+            if (!result.Success)
+            {
+                return EndPointResponse<VM>.Fail(
+                    statusCode: GetFailureStatusCode(result.Errors),
+                    msg: "Request failed",
+                    errors: MapErrors(result.Errors));
+            }
+
+            return EndPointResponse<VM>.OK(
+                mapper(result.Data),
+                successStatusCode,
+                successMessage);
+        }
     }
     
 }

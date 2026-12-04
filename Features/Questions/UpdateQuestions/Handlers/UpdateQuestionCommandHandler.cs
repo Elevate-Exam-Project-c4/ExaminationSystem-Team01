@@ -9,9 +9,9 @@ namespace exam_system.Features.Questions.UpdateQuestions.Handlers
 {
     public class UpdateQuestionCommandHandler : IRequestHandler<UpdateQuestionCommand , RequestResponse<Guid>>
     {
-        private readonly IQuestionRepository _questionRepository;
+        private readonly IGenericRepository<Question> _questionRepository;
         private readonly IUnitOfWork _unitOfWork;
-        public UpdateQuestionCommandHandler(IQuestionRepository questionRepository, IUnitOfWork unitOfWork)
+        public UpdateQuestionCommandHandler(IGenericRepository<Question> questionRepository, IUnitOfWork unitOfWork)
         {
             _questionRepository = questionRepository;
             _unitOfWork = unitOfWork;
@@ -23,10 +23,10 @@ namespace exam_system.Features.Questions.UpdateQuestions.Handlers
             {
                 return RequestResponse<Guid>.Fail(QuestionErrors.NotFound(request.Id));
             }
-            if(await _questionRepository.IsQuestionLocked(request.Id))
-            {
-                return RequestResponse<Guid>.Fail(QuestionErrors.LockedQuestion(request.Id));
-            }
+            //if(await _questionRepository.IsQuestionLocked(request.Id))
+            //{
+            //    return RequestResponse<Guid>.Fail(QuestionErrors.LockedQuestion(request.Id));
+            //}
             if (string.IsNullOrEmpty(request.Text))
             {
                 return RequestResponse<Guid>.Fail(QuestionErrors.BodyRequired);

@@ -9,9 +9,9 @@ namespace exam_system.Features.Questions.DeleteQuestion.Handlers
 {
     public class DeleteQuestionCommandHandler : IRequestHandler<DeleteQuestionCommand, RequestResponse<bool>>
     {
-        private readonly IQuestionRepository _questionRepository;
+        private readonly IGenericRepository<Question> _questionRepository;
         private readonly IUnitOfWork _unitOfWork;
-        public DeleteQuestionCommandHandler(IQuestionRepository questionRepository, IUnitOfWork unitOfWork)
+        public DeleteQuestionCommandHandler(IGenericRepository<Question> questionRepository, IUnitOfWork unitOfWork)
         {
             _questionRepository = questionRepository;
             _unitOfWork = unitOfWork;
@@ -23,10 +23,10 @@ namespace exam_system.Features.Questions.DeleteQuestion.Handlers
             {
                 return RequestResponse<bool>.Fail(QuestionErrors.NotFound(request.Id));
             }
-            if (await _questionRepository.IsQuestionLocked(request.Id))
-            {
-                return RequestResponse<bool>.Fail(QuestionErrors.LockedQuestion(request.Id));
-            }
+            //if (await _questionRepository.IsQuestionLocked(request.Id))
+            //{
+            //    return RequestResponse<bool>.Fail(QuestionErrors.LockedQuestion(request.Id));
+            //}
             _questionRepository.Delete(question);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);
