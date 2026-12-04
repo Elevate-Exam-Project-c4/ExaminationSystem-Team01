@@ -26,10 +26,6 @@ namespace exam_system.Features.Quizzes.AdminUpdateQuiz.Handlers
 
         public async Task<RequestResponse<bool>> Handle(UpdateQuizOrchestratorCommand request, CancellationToken cancellationToken)
         {
-            ValidationResult validationResult = await _validator.ValidateAsync(request, cancellationToken);
-            if (!validationResult.IsValid)
-                return RequestResponse<bool>.Fail(validationResult.ToValidationErrors());
-
             bool hasAttemptsStarted = await _attemptRepository.GetAllAsNoTracking().AnyAsync(x => x.QuizId == request.QuizId, cancellationToken);
 
             return await _mediator.Send(new UpdateQuizCommand(request.QuizId, request.Request, hasAttemptsStarted), cancellationToken);

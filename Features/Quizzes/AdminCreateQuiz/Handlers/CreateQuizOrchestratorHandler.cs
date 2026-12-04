@@ -24,10 +24,6 @@ namespace exam_system.Features.Quizzes.AdminCreateQuiz.Handlers
 
         public async Task<RequestResponse<Guid>> Handle(CreateQuizOrchestratorCommand request, CancellationToken cancellationToken)
         {
-            var validationResult = await _validator.ValidateAsync(request, cancellationToken);
-            if (!validationResult.IsValid)
-                return RequestResponse<Guid>.Fail(validationResult.ToValidationErrors());
-
             var diplomaCheck = await _mediator.Send(new VerifyDiplomaExistsQuery(request.DiplomaId), cancellationToken);
 
             if (!diplomaCheck.Success)
