@@ -14,13 +14,11 @@ namespace exam_system.Features.Quizzes.AdminCreateQuiz.Handlers
     public class CreateQuizOrchestratorHandler: IRequestHandler<CreateQuizOrchestratorCommand, RequestResponse<Guid>>
     {
         private readonly IMediator _mediator;
-        private readonly IUnitOfWork _unitOfWork;
         private readonly IValidator<CreateQuizOrchestratorCommand> _validator;
 
-        public CreateQuizOrchestratorHandler(IMediator mediator,IUnitOfWork unitOfWork,IValidator<CreateQuizOrchestratorCommand> validator)
+        public CreateQuizOrchestratorHandler(IMediator mediator, IValidator<CreateQuizOrchestratorCommand> validator)
         {
             _mediator = mediator;
-            _unitOfWork = unitOfWork;
             _validator = validator;
         }
 

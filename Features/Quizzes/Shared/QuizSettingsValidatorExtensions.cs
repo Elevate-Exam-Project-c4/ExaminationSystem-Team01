@@ -8,7 +8,7 @@ public static class QuizSettingsValidatorExtensions
     public const int TitleMaxLength = 200;
     public const decimal DefaultPassScore = 60m;
 
-    public static bool BeValidUtcDateTime(DateTime value)
+    private static bool BeValidUtcDateTime(DateTime value)
         => value != default && value.Kind == DateTimeKind.Utc;
 
     public static DateTime NormalizeToUtc(DateTime value)

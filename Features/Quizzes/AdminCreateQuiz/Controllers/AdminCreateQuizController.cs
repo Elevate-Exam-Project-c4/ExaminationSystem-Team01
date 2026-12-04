@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace exam_system.Features.Quizzes.AdminCreateQuiz.Controllers;
 
 [ApiController]
-//[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Admin)]
 [Route("api/admin/quizzes/{diplomaId:guid}")]
 public class AdminCreateQuizController : ControllerBase
 {
@@ -22,7 +22,7 @@ public class AdminCreateQuizController : ControllerBase
     {
         var result = await _mediator.Send(new CreateQuizOrchestratorCommand(diplomaId, request.ToDto()), cancellationToken);
 
-        var response = ResultMapper.Map(result, "Quiz created successfully.",StatusCodes.Status201Created);
+        var response = ResultMapper.Map(result, "Quiz created successfully.", 201);
 
         return StatusCode(response.StatusCode, response);
     }
