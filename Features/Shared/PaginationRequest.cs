@@ -16,6 +16,5 @@
                 : Math.Min(value, MaxPageSize);
         }
 
-        public int Skip => (PageNumber - 1) * PageSize;
     }
 }
