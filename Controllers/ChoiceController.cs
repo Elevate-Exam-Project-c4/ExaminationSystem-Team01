@@ -1,5 +1,6 @@
 ﻿using exam_system.Features.Choices.AdminCreateChoice;
 using exam_system.Features.Choices.DeleteChoice;
+using exam_system.Features.Choices.GetChoiceById;
 using exam_system.Features.Choices.GetChoices;
 using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
@@ -8,7 +9,7 @@ using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Controlletrs
+namespace exam_system.Controllers
 {
     [Route("api/Choice")]
     [ApiController]
@@ -43,14 +44,30 @@ namespace exam_system.Controlletrs
             return StatusCode(failure.StatusCode, failure);
         }
 
-        
-        //[HttpGet("{id}")]
-        //public string Get(int id)
-        //{
-        //    return "value";
-        //}
 
-        
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(Guid id)
+        {
+            RequestResponse<ChoiceByIdDto> response = await _mediator.Send(new GetChoiceByIdQuery(id));
+            if(response.Success)
+            {
+                var result = EndPointResponse<ChoiceByIdViewModel>.OK(new ChoiceByIdViewModel
+                {
+                    Id = response.Data.Id,
+                    Text = response.Data.Text
+                });
+                return StatusCode(result.StatusCode, result);
+            }
+
+            var failure = EndPointResponse<ChoiceByIdViewModel>.Fail(
+                ResultMapper.GetFailureStatusCode(response.Errors),
+                "Request failed",
+                ResultMapper.MapErrors(response.Errors)
+            );
+            return StatusCode(failure.StatusCode, failure);
+        }
+
+
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] string text)
         {
