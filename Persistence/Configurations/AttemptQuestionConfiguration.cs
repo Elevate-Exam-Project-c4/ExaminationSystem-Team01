@@ -6,12 +6,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace exam_system.Persistence.Configurations
 {
-    public class AttemptQuestionConfiguration: IEntityTypeConfiguration<AttemptQuestion>
+    public class AttemptQuestionConfiguration: BaseEntityConfiguration<AttemptQuestion>
     {
-        public void Configure(EntityTypeBuilder<AttemptQuestion> builder)
+        public override void Configure(EntityTypeBuilder<AttemptQuestion> builder)
         {
+            base.Configure(builder);
             builder.ToTable("AttemptQuestions");
-            builder.HasKey(aq => new { aq.AttemptId, aq.QuestionId });
+            //builder.HasKey(aq => new { aq.AttemptId, aq.QuestionId });
+            builder.HasIndex(aq => new { aq.AttemptId, aq.QuestionId }).IsUnique();
 
             builder.Property(aq => aq.Text).IsRequired().HasMaxLength(2000);
             builder.Property(aq => aq.Explanation).HasMaxLength(2000);

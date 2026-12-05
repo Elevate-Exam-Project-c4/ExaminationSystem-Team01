@@ -5,16 +5,18 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace exam_system.Persistence.Configurations
 {
-    public class QuestionChoiceConfiguration: IEntityTypeConfiguration<QuestionChoice>
+    public class QuestionChoiceConfiguration: BaseEntityConfiguration<QuestionChoice> 
     {
-        public void Configure(EntityTypeBuilder<QuestionChoice> builder)
+        public override void Configure(EntityTypeBuilder<QuestionChoice> builder)
         {
+            base.Configure(builder);
             builder.ToTable("QuestionChoices", t =>
             {
                 t.HasCheckConstraint("CK_QuestionChoices_OrderIndex", "[OrderIndex] >= 0");
             });
 
-            builder.HasKey(x => new { x.QuestionId, x.ChoiceId });
+            //builder.HasKey(x => new { x.QuestionId, x.ChoiceId });
+            builder.HasIndex(x => new { x.QuestionId, x.ChoiceId }).IsUnique();
 
             builder.HasOne(x => x.Question)
                    .WithMany(q => q.QuestionChoices)
