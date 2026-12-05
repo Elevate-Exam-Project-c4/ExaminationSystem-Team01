@@ -11,7 +11,9 @@ public class PaginatedResult<T>
     public int TotalCount { get; init; }
 
     public int TotalPages =>
-        (int)Math.Ceiling((double)TotalCount / PageSize);
+        PageSize > 0
+        ? (int)Math.Ceiling((double)TotalCount / PageSize)
+        : 0;
 
     public bool HasPreviousPage => PageNumber > 1;
 

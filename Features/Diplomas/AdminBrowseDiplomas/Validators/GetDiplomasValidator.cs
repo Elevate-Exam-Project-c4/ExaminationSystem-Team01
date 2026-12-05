@@ -8,7 +8,8 @@ namespace exam_system.Features.Diplomas.AdminBrowseDiplomas.Validators
         public GetDiplomasValidator()
         {
             RuleFor(x => x.PageIndex).GreaterThanOrEqualTo(1).WithMessage("Page must be at least 1.");
-            RuleFor(x => x.PageSize).InclusiveBetween(1, 100).WithMessage("PageSize must be between 1 and 100.");
+            // PageSize is already validated in PaginationRequest
+            RuleFor(x => (x.PageIndex * x.PageSize) + x.PageIndex).LessThanOrEqualTo(int.MaxValue).WithMessage("PageIndex * PageSize must be less than or equal to int.MaxValue.");
         }
     }
 }

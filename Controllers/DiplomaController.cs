@@ -5,12 +5,14 @@ using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Diplomas.AdminGetDiplomaDetail.Queries;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
-using exam_system.Features.Shared.Results.exam_system.Features.Shared.Results;
+using exam_system.Features.Shared;
+using exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Controllers
 {
+    // Admin-only. TODO(EXAM-8): add [Authorize(Roles = "Admin")] attribute once authentication is merged.
     [ApiController]
     [Route("api/[controller]")]
     public class DiplomaController : ControllerBase
@@ -27,17 +29,16 @@ namespace exam_system.Controllers
         {
             var result = await _mediator.Send(new CreateDiplomaCommand(viewModel.Title, viewModel.Description), cancellationToken);
 
-            var response = ResultMapper.Map(
-                result, "Diploma created successfully", 201);
+            var response = ResultMapper.Map(result, "Diploma created successfully", 201);
 
             return StatusCode(response.StatusCode, response);
         }
 
         [HttpGet]
         public async Task<ActionResult> GetAll(
-            [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+            [FromQuery] PaginationRequest pagination, CancellationToken cancellationToken = default)
         {
-            var result = await _mediator.Send(new GetDiplomaAdminQuery(page, pageSize), cancellationToken);
+            var result = await _mediator.Send(new GetDiplomaAdminQuery(pagination.PageNumber, pagination.PageSize), cancellationToken);
             var response = ResultMapper.Map(result, "Diplomas retrieved successfully", 200);
             return StatusCode(response.StatusCode, response);
         }
