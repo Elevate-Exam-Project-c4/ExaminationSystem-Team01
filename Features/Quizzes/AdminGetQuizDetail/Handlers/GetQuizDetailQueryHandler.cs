@@ -20,7 +20,7 @@ public class GetQuizDetailQueryHandler: IRequestHandler<GetQuizDetailQuery, Requ
 
     public async Task<RequestResponse<QuizDetailDto>> Handle(GetQuizDetailQuery request,CancellationToken cancellationToken)
     {
-        var quizData = await _quizRepository.GetAllAsNoTracking().Where(q => q.Id == request.QuizId && !q.Diploma.IsDeleted)
+        var quizData = await _quizRepository.GetAllAsNoTracking().IgnoreQueryFilters().Where(q => q.Id == request.QuizId && !q.IsDeleted && !q.Diploma.IsDeleted)
             .Select(q => new QuizDetailDto
             (
                 q.Id,
@@ -34,12 +34,12 @@ public class GetQuizDetailQueryHandler: IRequestHandler<GetQuizDetailQuery, Requ
                 q.PassScore,
                 q.MaxAttempts,
                 q.Status,
-                QuizAvailabilityHelper.Compute(q.Status, q.StartDate, q.EndDate, q.Attempts.Any(a => a.Status == AttemptStatus.InProgress), DateTime.UtcNow),
+                QuizAvailabilityHelper.Compute(q.Status, q.StartDate, q.EndDate, q.Attempts.Any(a => !a.IsDeleted && a.Status == AttemptStatus.InProgress), DateTime.UtcNow),
                 q.PublishedAt.HasValue ? DateTime.SpecifyKind(q.PublishedAt.Value, DateTimeKind.Utc) : null,
-                q.QuizQuestions.Count(),
-                q.Attempts.Count,
-                q.Attempts.Any(a => a.Status == AttemptStatus.InProgress),
-                q.IsSettingsLocked,
+                q.QuizQuestions.Count(qq => !qq.IsDeleted),
+                q.Attempts.Count(a => !a.IsDeleted),
+                q.Attempts.Any(a => !a.IsDeleted && a.Status == AttemptStatus.InProgress),
+                q.Attempts.Any(),
                 DateTime.SpecifyKind(q.CreatedAt, DateTimeKind.Utc),
                 DateTime.SpecifyKind(q.UpdatedAt, DateTimeKind.Utc)
             ))

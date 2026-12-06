@@ -1,4 +1,5 @@
 using exam_system.Domain.Entities.ContentManagement;
+using exam_system.Domain.Enums;
 using exam_system.Features.Quizzes.AdminUpdateQuiz.Commands;
 using exam_system.Features.Quizzes.Shared;
 using exam_system.Features.Shared.Results;
@@ -32,15 +33,26 @@ public class UpdateQuizCommandHandler: IRequestHandler<UpdateQuizCommand, Reques
         var normalizedEndDate = QuizSettingsValidatorExtensions.NormalizeToUtc(dto.EndDate);
         var effectivePassScore = dto.PassScore ?? QuizSettingsValidatorExtensions.DefaultPassScore;
 
-        if (quiz.IsSettingsLocked)
+        if (quiz.Status == QuizStatus.Published && quiz.EndDate <= DateTime.UtcNow
+            && (quiz.StartDate != normalizedStartDate || quiz.EndDate != normalizedEndDate))
         {
-            var settingsChanged = quiz.DurationMinutes != dto.DurationMinutes
-                || quiz.PassScore != effectivePassScore
-                || quiz.MaxAttempts != dto.MaxAttempts
-                || quiz.StartDate != normalizedStartDate
-                || quiz.EndDate != normalizedEndDate;
+            return RequestResponse.Fail(
+                Error.Conflict("Quiz.EntryClosed", "A closed quiz cannot be rescheduled."));
+        }
 
-            if (settingsChanged)
+        var settingsChanged = quiz.DurationMinutes != dto.DurationMinutes
+            || quiz.PassScore != effectivePassScore
+            || quiz.MaxAttempts != dto.MaxAttempts
+            || quiz.StartDate != normalizedStartDate
+            || quiz.EndDate != normalizedEndDate;
+
+        if (settingsChanged)
+        {
+            var isSettingsLocked = await _quizRepository.GetAll().IgnoreQueryFilters()
+                .Where(q => q.Id == quiz.Id && !q.IsDeleted && !q.Diploma.IsDeleted)
+                .AnyAsync(q => q.Attempts.Any(), cancellationToken);
+
+            if (isSettingsLocked)
             {
                 return RequestResponse.Fail(
                     Error.Conflict("Quiz.SettingsLocked", "Assessment settings cannot be changed after the first attempt."));

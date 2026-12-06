@@ -22,7 +22,7 @@ public sealed class BrowseQuizzesQueryHandler: IRequestHandler<BrowseQuizzesQuer
 
     public async Task<RequestResponse<PaginatedResult<QuizListItemDto>>> Handle(BrowseQuizzesQuery request, CancellationToken cancellationToken)
     {
-        var query = _quizRepository.GetAllAsNoTracking().Where(q => q.DiplomaId == request.DiplomaId);
+        var query = _quizRepository.GetAllAsNoTracking().IgnoreQueryFilters().Where(q => !q.IsDeleted && !q.Diploma.IsDeleted && q.DiplomaId == request.DiplomaId);
 
         var filter = request.Filter;
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -46,11 +46,11 @@ public sealed class BrowseQuizzesQueryHandler: IRequestHandler<BrowseQuizzesQuer
                 q.PassScore,
                 q.MaxAttempts,
                 q.Status,
-                QuizAvailabilityHelper.Compute(q.Status, q.StartDate, q.EndDate, q.Attempts.Any(a => a.Status == AttemptStatus.InProgress), DateTime.UtcNow),
+                QuizAvailabilityHelper.Compute(q.Status, q.StartDate, q.EndDate, q.Attempts.Any(a => !a.IsDeleted && a.Status == AttemptStatus.InProgress), DateTime.UtcNow),
                 q.PublishedAt.HasValue ? DateTime.SpecifyKind(q.PublishedAt.Value, DateTimeKind.Utc) : null,
-                q.QuizQuestions.Count,
-                q.Attempts.Count,
-                q.IsSettingsLocked,
+                q.QuizQuestions.Count(qq => !qq.IsDeleted),
+                q.Attempts.Count(a => !a.IsDeleted),
+                q.Attempts.Any(),
                 q.CreatedAt
             ))
             .ToPagedResultAsync(filter, cancellationToken);
