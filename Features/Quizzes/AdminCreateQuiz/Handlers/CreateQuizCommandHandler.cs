@@ -1,7 +1,6 @@
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Enums;
 using exam_system.Features.Quizzes.AdminCreateQuiz.Commands;
-using exam_system.Features.Quizzes.AdminCreateQuiz.DTOs;
 using exam_system.Features.Quizzes.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
@@ -31,14 +30,14 @@ public sealed class CreateQuizCommandHandler: IRequestHandler<CreateQuizCommand,
             StartDate = QuizSettingsValidatorExtensions.NormalizeToUtc(dto.StartDate),
             EndDate = QuizSettingsValidatorExtensions.NormalizeToUtc(dto.EndDate),
             DurationMinutes = dto.DurationMinutes,
-            PassScore = dto.PassScore == default ? QuizSettingsValidatorExtensions.DefaultPassScore : dto.PassScore,
+            PassScore = dto.PassScore ?? QuizSettingsValidatorExtensions.DefaultPassScore,
             MaxAttempts = dto.MaxAttempts,
             Status = QuizStatus.Draft,
             PublishedAt = null
         };
 
         _quizRepository.Add(quiz);
-        int result = await _unitOfWork.SaveChangesAsync(cancellationToken); 
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return RequestResponse<Guid>.OK(quiz.Id);
     }

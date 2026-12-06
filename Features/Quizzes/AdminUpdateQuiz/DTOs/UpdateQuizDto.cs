@@ -7,6 +7,6 @@ public class UpdateQuizDto
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public int DurationMinutes { get; set; }
-    public decimal PassScore { get; set; }
+    public decimal? PassScore { get; set; }
     public int? MaxAttempts { get; set; }
 }

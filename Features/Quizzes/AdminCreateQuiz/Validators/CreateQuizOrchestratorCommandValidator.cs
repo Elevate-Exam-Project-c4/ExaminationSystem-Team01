@@ -16,6 +16,7 @@ public sealed class CreateQuizOrchestratorCommandValidator : AbstractValidator<C
         When(x => x.Request is not null, () =>
         {
             RuleFor(x => x.Request.Title).ValidQuizTitle();
+            RuleFor(x => x.Request.Instructions).ValidInstructions();
             RuleFor(x => x.Request.StartDate).ValidUtcDateTime(nameof(CreateQuizDto.StartDate));
             RuleFor(x => x.Request.EndDate).ValidUtcDateTime(nameof(CreateQuizDto.EndDate));
 

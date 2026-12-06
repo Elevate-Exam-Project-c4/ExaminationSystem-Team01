@@ -4,4 +4,4 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminUpdateQuiz.Commands;
 
-public record UpdateQuizCommand(Guid QuizId, UpdateQuizDto Request, bool IsSettingsLocked): IRequest<RequestResponse<bool>>;
+public record UpdateQuizCommand(Guid QuizId, UpdateQuizDto Request): IRequest<RequestResponse>;

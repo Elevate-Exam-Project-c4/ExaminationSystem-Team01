@@ -1,6 +1,7 @@
 ﻿using exam_system.Domain.Common;
 using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace exam_system.Domain.Entities.ContentManagement
 {
@@ -26,5 +27,8 @@ namespace exam_system.Domain.Entities.ContentManagement
         public ICollection<QuizQuestion> QuizQuestions { get; set; } = [];
 
         public ICollection<QuizAttempt> Attempts { get; set; } = [];
+
+        [NotMapped]
+        public bool IsSettingsLocked => Attempts.Count != 0;
     }
 }

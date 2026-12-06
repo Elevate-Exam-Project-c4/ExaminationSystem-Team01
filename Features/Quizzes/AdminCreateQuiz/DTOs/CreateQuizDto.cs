@@ -9,7 +9,7 @@ public sealed class CreateQuizDto
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public int DurationMinutes { get; set; }
-    public decimal PassScore { get; set; } = QuizSettingsValidatorExtensions.DefaultPassScore;
+    public decimal? PassScore { get; set; } = QuizSettingsValidatorExtensions.DefaultPassScore;
     public int? MaxAttempts { get; set; }
 }
 

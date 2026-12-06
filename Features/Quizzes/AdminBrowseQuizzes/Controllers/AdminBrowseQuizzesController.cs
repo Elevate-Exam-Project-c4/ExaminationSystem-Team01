@@ -1,5 +1,5 @@
 using exam_system.Common.Constants;
-using exam_system.Features.Quizzes.AdminBrowseQuizzes.Queries;
+using exam_system.Features.Quizzes.AdminBrowseQuizzes.Orchestrators;
 using exam_system.Features.Quizzes.AdminBrowseQuizzes.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
@@ -21,7 +21,7 @@ public sealed class AdminBrowseQuizzesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> BrowseQuizzes([FromRoute] Guid diplomaId, [FromQuery] BrowseQuizzesRequestViewModel request, CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new BrowseQuizzesQuery(diplomaId, request.ToDto()), cancellationToken);
+        var result = await _mediator.Send(new BrowseQuizzesOrchestratorCommand(diplomaId, request.ToDto()), cancellationToken);
 
         var response = result.Success
             ? EndPointResponse<PaginatedResult<QuizListItemViewModel>>.OK(

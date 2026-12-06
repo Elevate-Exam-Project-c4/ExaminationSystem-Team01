@@ -9,7 +9,7 @@ public sealed class UpdateQuizRequestViewModel
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public int DurationMinutes { get; set; }
-    public decimal PassScore { get; set; }
+    public decimal? PassScore { get; set; }
     public int? MaxAttempts { get; set; }
 
     public UpdateQuizDto ToDto() => new()
