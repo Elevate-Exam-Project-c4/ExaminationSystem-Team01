@@ -4,6 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Choices.configureQuestionChoice
 {
-    public record configureQuestionChoiceOrchestrator(Guid id, IReadOnlyList<Guid> ChoiceIds, Guid CorrectChoiceId) : IRequest<RequestResponse>;
+    public record configureQuestionChoiceOrchestrator(Guid QuestionId, IReadOnlyList<Guid> ChoiceIds, Guid CorrectChoiceId) : IRequest<RequestResponse>;
    
 }

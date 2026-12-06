@@ -5,10 +5,7 @@ using exam_system.Features.Diplomas.AdminDeleteDiploma.Commands;
 using exam_system.Features.Diplomas.AdminGetDiplomaDetail.Queries;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.Commands;
 using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
-<<<<<<< HEAD
-=======
 using exam_system.Features.Shared;
->>>>>>> origin/dev
 using exam_system.Features.Shared.Results;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;

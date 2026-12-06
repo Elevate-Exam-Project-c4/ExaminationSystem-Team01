@@ -22,19 +22,18 @@ namespace exam_system.Controllers
         }
         
         [HttpGet]
-        public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get(string? search ,[FromBody] PaginationRequest paginationRequest)
+        public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get([FromQuery] string? search , [FromQuery] PaginationRequest paginationRequest)
         { 
             RequestResponse<PaginatedResult<ChoiceDto>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
             if(response.Success)
             {
-                var result = EndPointResponse<PaginatedResult<ChoiceViewModel>>.OK(new PaginatedResult<ChoiceViewModel>
+                var result = ResultMapper.Map(response, c => new PaginatedResult<ChoiceViewModel>
                 {
                     Items = response.Data.Items.Select(c => new ChoiceViewModel { Id = c.Id, Text = c.Text }).ToList(),
                     PageNumber = response.Data.PageNumber,
                     PageSize = response.Data.PageSize,
                     TotalCount = response.Data.TotalCount
                 });
-
                 return StatusCode(result.StatusCode, result);
             }
 
@@ -49,22 +48,13 @@ namespace exam_system.Controllers
         public async Task<IActionResult> Get(Guid id)
         {
             RequestResponse<ChoiceByIdDto> response = await _mediator.Send(new GetChoiceByIdQuery(id));
-            if(response.Success)
+            var result = ResultMapper.Map(response, c => new ChoiceByIdViewModel
             {
-                var result = EndPointResponse<ChoiceByIdViewModel>.OK(new ChoiceByIdViewModel
-                {
-                    Id = response.Data.Id,
-                    Text = response.Data.Text
-                });
-                return StatusCode(result.StatusCode, result);
-            }
+                Id = c.Id,
+                Text = c.Text
+            });
 
-            var failure = EndPointResponse<ChoiceByIdViewModel>.Fail(
-                ResultMapper.GetFailureStatusCode(response.Errors),
-                "Request failed",
-                ResultMapper.MapErrors(response.Errors)
-            );
-            return StatusCode(failure.StatusCode, failure);
+            return StatusCode(result.StatusCode, result);
         }
 
 
