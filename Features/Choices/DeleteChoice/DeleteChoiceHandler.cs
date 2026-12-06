@@ -2,6 +2,7 @@
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Choices.DeleteChoice
 {
@@ -16,7 +17,7 @@ namespace exam_system.Features.Choices.DeleteChoice
         }
         public async Task<RequestResponse> Handle(DeleteChoiceCommand request, CancellationToken cancellationToken)
         {
-            var choice = await _choiceRepository.GetByIdAsync(request.id, cancellationToken);
+            var choice =  await _choiceRepository.GetByIdAsync(request.id, cancellationToken);
             if (choice is null)
             {
                 return RequestResponse.Fail(
@@ -24,7 +25,7 @@ namespace exam_system.Features.Choices.DeleteChoice
                         "Choice.NotFound",
                         "Choice was not found."));
             }
-            bool isLinked = choice.QuestionChoices.Any();
+            bool isLinked = await _choiceRepository.GetAllAsNoTracking().Where(c => c.Id == request.id).AnyAsync(c => c.QuestionChoices.Any());
             if (isLinked)
             {
                 return RequestResponse.Fail(
