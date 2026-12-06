@@ -1,5 +1,6 @@
 ﻿using exam_system.Features.Choices.AdminCreateChoice;
 using exam_system.Features.Choices.DeleteChoice;
+using exam_system.Features.Choices.GetChoiceById;
 using exam_system.Features.Choices.GetChoices;
 using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
@@ -8,7 +9,7 @@ using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Controlletrs
+namespace exam_system.Controllers
 {
     [Route("api/Choice")]
     [ApiController]
@@ -21,19 +22,18 @@ namespace exam_system.Controlletrs
         }
         
         [HttpGet]
-        public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get(string? search , PaginationRequest paginationRequest)
+        public async Task<ActionResult<EndPointResponse<PaginatedResult<ChoiceViewModel>>>> Get([FromQuery] string? search , [FromQuery] PaginationRequest paginationRequest)
         { 
             RequestResponse<PaginatedResult<ChoiceDto>> response = await _mediator.Send(new GetChoicesQuery(search ?? "", paginationRequest));
-            if(!response.Success)
+            if(response.Success)
             {
-                var result = EndPointResponse<PaginatedResult<ChoiceViewModel>>.OK(new PaginatedResult<ChoiceViewModel>
+                var result = ResultMapper.Map(response, c => new PaginatedResult<ChoiceViewModel>
                 {
                     Items = response.Data.Items.Select(c => new ChoiceViewModel { Id = c.Id, Text = c.Text }).ToList(),
                     PageNumber = response.Data.PageNumber,
                     PageSize = response.Data.PageSize,
                     TotalCount = response.Data.TotalCount
                 });
-
                 return StatusCode(result.StatusCode, result);
             }
 
@@ -43,14 +43,21 @@ namespace exam_system.Controlletrs
             return StatusCode(failure.StatusCode, failure);
         }
 
-        
-        //[HttpGet("{id}")]
-        //public string Get(int id)
-        //{
-        //    return "value";
-        //}
 
-        
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(Guid id)
+        {
+            RequestResponse<ChoiceByIdDto> response = await _mediator.Send(new GetChoiceByIdQuery(id));
+            var result = ResultMapper.Map(response, c => new ChoiceByIdViewModel
+            {
+                Id = c.Id,
+                Text = c.Text
+            });
+
+            return StatusCode(result.StatusCode, result);
+        }
+
+
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] string text)
         {

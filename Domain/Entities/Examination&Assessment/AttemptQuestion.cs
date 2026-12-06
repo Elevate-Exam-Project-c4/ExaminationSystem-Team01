@@ -4,7 +4,7 @@ using exam_system.Domain.Entities.ContentManagement;
 
 namespace exam_system.Domain.Entities.Examination_Assessment
 {
-    public class AttemptQuestion: AuditableEntity
+    public class AttemptQuestion: BaseEntity
     {
         public Guid AttemptId { get; set; }
         public Guid QuestionId { get; set; }

@@ -291,7 +291,8 @@ namespace exam_system.Migrations
 
             modelBuilder.Entity("exam_system.Domain.Entities.ContentManagement.QuestionChoice", b =>
                 {
-                    b.Property<Guid>("QuestionId")
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ChoiceId")
@@ -318,13 +319,16 @@ namespace exam_system.Migrations
                     b.Property<int>("OrderIndex")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("QuestionId", "ChoiceId");
+                    b.HasKey("Id");
 
                     b.HasIndex("QuestionId")
                         .IsUnique()
@@ -332,6 +336,9 @@ namespace exam_system.Migrations
                         .HasFilter("[IsCorrect] = 1 AND [IsDeleted] = 0");
 
                     b.HasIndex("ChoiceId", "IsDeleted");
+
+                    b.HasIndex("QuestionId", "ChoiceId")
+                        .IsUnique();
 
                     b.ToTable("QuestionChoices", null, t =>
                         {
@@ -419,10 +426,8 @@ namespace exam_system.Migrations
 
             modelBuilder.Entity("exam_system.Domain.Entities.ContentManagement.QuizQuestion", b =>
                 {
-                    b.Property<Guid>("QuizId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("QuestionId")
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -443,13 +448,19 @@ namespace exam_system.Migrations
                     b.Property<int>("OrderIndex")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("QuizId", "QuestionId");
+                    b.HasKey("Id");
 
                     b.HasIndex("QuestionId", "IsDeleted");
 
@@ -457,6 +468,9 @@ namespace exam_system.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_QuizQuestions_ActiveOrder")
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("QuizId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("QuizQuestions", null, t =>
                         {
@@ -510,7 +524,6 @@ namespace exam_system.Migrations
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptAnswer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("AnsweredAt")
@@ -540,7 +553,16 @@ namespace exam_system.Migrations
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SelectedChoiceAttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SelectedChoiceChoiceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("SelectedChoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SelectedChoiceQuestionId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -554,17 +576,18 @@ namespace exam_system.Migrations
                     b.HasIndex("AttemptId", "QuestionId")
                         .IsUnique();
 
-                    b.HasIndex("AttemptId", "QuestionId", "SelectedChoiceId");
+                    b.HasIndex("SelectedChoiceAttemptId", "SelectedChoiceQuestionId", "SelectedChoiceChoiceId");
 
                     b.ToTable("AttemptAnswers", (string)null);
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", b =>
                 {
-                    b.Property<Guid>("AttemptId")
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("QuestionId")
+                    b.Property<Guid>("AttemptId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -573,12 +596,24 @@ namespace exam_system.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Explanation")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<int>("OrderIndex")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -591,11 +626,14 @@ namespace exam_system.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("AttemptId", "QuestionId");
+                    b.HasKey("Id");
 
                     b.HasIndex("QuestionId");
 
                     b.HasIndex("AttemptId", "OrderIndex")
+                        .IsUnique();
+
+                    b.HasIndex("AttemptId", "QuestionId")
                         .IsUnique();
 
                     b.ToTable("AttemptQuestions", (string)null);
@@ -603,10 +641,10 @@ namespace exam_system.Migrations
 
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestionChoice", b =>
                 {
-                    b.Property<Guid>("AttemptId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("QuestionId")
+                    b.Property<Guid>("AttemptId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ChoiceId")
@@ -618,11 +656,23 @@ namespace exam_system.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<int>("OrderIndex")
                         .HasColumnType("int");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -635,9 +685,12 @@ namespace exam_system.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("AttemptId", "QuestionId", "ChoiceId");
+                    b.HasKey("Id");
 
                     b.HasIndex("ChoiceId");
+
+                    b.HasIndex("AttemptId", "QuestionId", "ChoiceId")
+                        .IsUnique();
 
                     b.HasIndex("AttemptId", "QuestionId", "OrderIndex")
                         .IsUnique();
@@ -948,13 +1001,14 @@ namespace exam_system.Migrations
                 {
                     b.HasOne("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", "AttemptQuestion")
                         .WithOne("Answer")
-                        .HasForeignKey("exam_system.Domain.Entities.Examination_Assessment.AttemptAnswer", "AttemptId", "QuestionId")
+                        .HasForeignKey("exam_system.Domain.Entities.Examination_Assessment.AttemptAnswer", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestionChoice", "SelectedChoice")
                         .WithMany()
-                        .HasForeignKey("AttemptId", "QuestionId", "SelectedChoiceId")
+                        .HasForeignKey("SelectedChoiceAttemptId", "SelectedChoiceQuestionId", "SelectedChoiceChoiceId")
+                        .HasPrincipalKey("AttemptId", "QuestionId", "ChoiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("AttemptQuestion");
@@ -991,7 +1045,7 @@ namespace exam_system.Migrations
 
                     b.HasOne("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", "AttemptQuestion")
                         .WithMany("AttemptQuestionChoices")
-                        .HasForeignKey("AttemptId", "QuestionId")
+                        .HasForeignKey("Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

@@ -18,13 +18,13 @@ namespace exam_system.Persistence.Configurations
             // FK 1: the answer belongs to that same question in that same attempt
             builder.HasOne(aa => aa.AttemptQuestion)
                    .WithOne(aq => aq.Answer)
-                   .HasForeignKey<AttemptAnswer>(aa => new { aa.AttemptId, aa.QuestionId })
+                   .HasForeignKey<AttemptAnswer>(aa => aa.Id)
                    .OnDelete(DeleteBehavior.Restrict);
 
             // AttemptAnswer => AttemptQuestionChoice composite fk 3 coulmns
             builder.HasOne(aa => aa.SelectedChoice)
                    .WithMany()
-                   .HasForeignKey(aa => new { aa.AttemptId, aa.QuestionId, aa.SelectedChoiceId })
+                   //.HasForeignKey(aa => new { aa.AttemptId, aa.QuestionId, aa.SelectedChoiceId })
                    .HasPrincipalKey(aqc => new { aqc.AttemptId, aqc.QuestionId, aqc.ChoiceId })
                    .OnDelete(DeleteBehavior.Restrict);
         }

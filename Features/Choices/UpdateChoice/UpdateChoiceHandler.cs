@@ -39,7 +39,7 @@ namespace exam_system.Features.Choices.UpdateChoice
                         "Choice was not found."));
             }
 
-            bool isLinked =  choice.QuestionChoices.Any();
+            bool isLinked = await _choiceRepository.GetAllAsNoTracking().Where(c => c.Id == request.id).AnyAsync(c => c.QuestionChoices.Any());
 
             if (isLinked)
             {
