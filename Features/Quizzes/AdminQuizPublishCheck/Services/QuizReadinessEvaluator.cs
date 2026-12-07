@@ -71,8 +71,8 @@ public static class QuizReadinessEvaluator
             Passed: hasMinimumQuestions,
             Details: hasMinimumQuestions ? null : "No active questions are assigned to this quiz.");
 
-        var invalidContentQuestions = quizQuestions.Any(qq => qq.Question is null || qq.Question.IsDeleted || string.IsNullOrWhiteSpace(qq.Question.Text));
-        bool questionContentValid = !invalidContentQuestions;
+        var invalidContentQuestions = quizQuestions.Where(qq => qq.Question is null || qq.Question.IsDeleted || string.IsNullOrWhiteSpace(qq.Question.Text)).Select(qq => qq.QuestionId).ToList();
+        bool questionContentValid = invalidContentQuestions.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Questions.ValidContent",
             Description: "All assigned questions must be active and have non-empty text.",
@@ -89,82 +89,54 @@ public static class QuizReadinessEvaluator
 
     public static IEnumerable<ReadinessCheckItemDto> EvaluateChoiceChecks(IReadOnlyList<QuizQuestion> quizQuestions)
     {
-        var questionChoices = quizQuestions
-            .Select(qq => (
+        var questionChoices = quizQuestions.Select(qq => (
                 qq.QuestionId,
-                Choices: (IReadOnlyList<QuestionChoice>)(qq.Question?.QuestionChoices
-                    .Where(qc => !qc.IsDeleted)
-                    .ToList() ?? [])))
-            .ToList();
+                Choices: qq.Question?.QuestionChoices.ToList() ?? [])).ToList();
 
-        var questionsWithFewerThanTwoChoices = questionChoices
-            .Where(x => x.Choices.Count < 2)
-            .Select(x => x.QuestionId)
-            .ToList();
+        var questionsWithFewerThanTwoChoices = questionChoices.Where(x => x.Choices.Count < 2).Select(x => x.QuestionId).ToList();
         bool choicesMinCountValid = questionsWithFewerThanTwoChoices.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Choices.MinimumCount",
             Description: "Each assigned question must have at least two active choices.",
             Passed: choicesMinCountValid,
-            Details: choicesMinCountValid
-                ? null
-                : $"Question(s) with fewer than 2 active choices: {string.Join(", ", questionsWithFewerThanTwoChoices)}.");
+            Details: choicesMinCountValid ? null : $"Question(s) with fewer than 2 active choices: {string.Join(", ", questionsWithFewerThanTwoChoices)}.");
 
-        var questionsWithInvalidChoiceContent = questionChoices
-            .Where(x => x.Choices.Any(c => c.Choice is null || c.Choice.IsDeleted || string.IsNullOrWhiteSpace(c.Choice.Text)))
-            .Select(x => x.QuestionId)
-            .ToList();
+        var questionsWithInvalidChoiceContent = questionChoices.Where(x => x.Choices.Any(c => c.Choice is null || c.Choice.IsDeleted || string.IsNullOrWhiteSpace(c.Choice.Text)))
+            .Select(x => x.QuestionId).ToList();
         bool choiceContentValid = questionsWithInvalidChoiceContent.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Choices.ValidContent",
             Description: "All active choices must reference non-deleted choices with non-empty text.",
             Passed: choiceContentValid,
-            Details: choiceContentValid
-                ? null
-                : $"Question(s) with deleted or empty choice content: {string.Join(", ", questionsWithInvalidChoiceContent)}.");
+            Details: choiceContentValid ? null : $"Question(s) with deleted or empty choice content: {string.Join(", ", questionsWithInvalidChoiceContent)}.");
 
         var questionsWithDuplicateChoices = questionChoices
-            .Where(x =>
-                x.Choices.Select(c => c.ChoiceId).Distinct().Count() != x.Choices.Count ||
-                x.Choices.Select(c => (c.Choice?.Text ?? string.Empty).Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase).Count() != x.Choices.Count)
-            .Select(x => x.QuestionId)
-            .ToList();
+            .Where(x => x.Choices.Select(c => c.ChoiceId).Distinct().Count() != x.Choices.Count ||
+                        x.Choices.Select(c => (c.Choice?.Text ?? string.Empty).Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != x.Choices.Count)
+            .Select(x => x.QuestionId).ToList();
         bool choicesDistinctValid = questionsWithDuplicateChoices.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Choices.Distinct",
             Description: "Choices within each question must have distinct IDs and distinct text.",
             Passed: choicesDistinctValid,
-            Details: choicesDistinctValid
-                ? null
-                : $"Question(s) with duplicate choice IDs or text: {string.Join(", ", questionsWithDuplicateChoices)}.");
+            Details: choicesDistinctValid ? null : $"Question(s) with duplicate choice IDs or text: {string.Join(", ", questionsWithDuplicateChoices)}.");
 
-        var questionsWithoutSingleCorrect = questionChoices
-            .Where(x => x.Choices.Count(c => c.IsCorrect) != 1)
-            .Select(x => x.QuestionId)
-            .ToList();
+        var questionsWithoutSingleCorrect = questionChoices.Where(x => x.Choices.Count(c => c.IsCorrect) != 1).Select(x => x.QuestionId).ToList();
         bool singleCorrectValid = questionsWithoutSingleCorrect.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Choices.SingleCorrectAnswer",
             Description: "Each assigned question must have exactly one correct active choice.",
             Passed: singleCorrectValid,
-            Details: singleCorrectValid
-                ? null
-                : $"Question(s) without exactly one correct choice: {string.Join(", ", questionsWithoutSingleCorrect)}.");
+            Details: singleCorrectValid ? null : $"Question(s) without exactly one correct choice: {string.Join(", ", questionsWithoutSingleCorrect)}.");
 
         var questionsWithDuplicateChoicePositions = questionChoices
-            .Where(x =>
-                x.Choices.Any(c => c.OrderIndex < 0) ||
-                x.Choices.GroupBy(c => c.OrderIndex).Any(g => g.Count() > 1))
-            .Select(x => x.QuestionId)
-            .ToList();
+            .Where(x => x.Choices.Any(c => c.OrderIndex < 0) || x.Choices.GroupBy(c => c.OrderIndex).Any(g => g.Count() > 1))
+            .Select(x => x.QuestionId).ToList();
         bool choicePositionsValid = questionsWithDuplicateChoicePositions.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Choices.UniquePositions",
             Description: "All active choices within each question must have non-negative, unique OrderIndex positions.",
             Passed: choicePositionsValid,
-            Details: choicePositionsValid
-                ? null
-                : $"Question(s) with duplicate or negative choice OrderIndex: {string.Join(", ", questionsWithDuplicateChoicePositions)}.");
+            Details: choicePositionsValid ? null : $"Question(s) with duplicate or negative choice OrderIndex: {string.Join(", ", questionsWithDuplicateChoicePositions)}.");
     }
 }
