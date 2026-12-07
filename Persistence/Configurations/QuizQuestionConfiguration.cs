@@ -15,6 +15,10 @@ namespace exam_system.Persistence.Configurations
             });
 
             //builder.HasKey(qq => new { qq.QuizId, qq.QuestionId });
+
+            // to be discussed
+            //builder.HasIndex(qq => new {qq.QuizId , qq.OrderIndex});
+
             builder.HasIndex(qq => new { qq.QuizId, qq.QuestionId }).IsUnique();
 
             builder.HasOne(qq => qq.Quiz)
