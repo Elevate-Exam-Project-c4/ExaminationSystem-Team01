@@ -11,7 +11,7 @@ namespace exam_system.Persistence.Context;
 
 public static class AppDbContextSeed
 {
-    public static async Task SeedAsync(IServiceProvider services, CancellationToken ct = default)
+    public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
         using var scope = services.CreateScope();
         var provider = scope.ServiceProvider;
@@ -19,6 +19,7 @@ public static class AppDbContextSeed
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(AppDbContextSeed));
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var dbContext = provider.GetRequiredService<AppDbContext>();
         var settings = provider.GetRequiredService<IOptions<SeedAdminSettings>>().Value;
 
         await EnsureRoleAsync(roleManager, AppRoles.Admin, RoleConfiguration.AdminRoleId, logger);
@@ -36,8 +37,29 @@ public static class AppDbContextSeed
 
         if (existing is not null)
         {
-            logger.LogInformation("Admin seed skipped: a user with {Email} already exists.", email);
+            var roles = await userManager.GetRolesAsync(existing);
+
+            var isValidAdmin =
+                existing.EmailConfirmed &&
+                existing.Status == AccountStatus.Active &&
+                roles.Count == 1 &&
+                roles.Contains(AppRoles.Admin);
+
+            if (!isValidAdmin)
+            {
+                throw new InvalidOperationException(
+                    "The configured administrator account exists but is not a valid active Admin. " +
+                    "Fix it through an authorized administrative setup; it is not promoted automatically.");
+            }
+
+            logger.LogInformation("Administrator provisioning is already complete.");
             return;
+        }
+
+        if (PasswordPolicy.ExceedsMaxBytes(settings.Password))
+        {
+            throw new InvalidOperationException(
+                $"The configured admin password exceeds the {PasswordPolicy.MaxBytes}-byte limit.");
         }
 
         var admin = new ApplicationUser
@@ -51,22 +73,34 @@ public static class AppDbContextSeed
             CreatedAt = DateTime.UtcNow
         };
 
-        var created = await userManager.CreateAsync(admin, settings.Password);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        if (!created.Succeeded)
+        try
         {
-            var errors = string.Join("; ", created.Errors.Select(e => e.Code + ": " + e.Description));
-            logger.LogError("Seeding the admin account failed: {Errors}", errors);
-            throw new InvalidOperationException("Seeding the admin account failed: " + errors);
+            var created = await userManager.CreateAsync(admin, settings.Password);
+
+            if (!created.Succeeded)
+            {
+                var errors = string.Join("; ", created.Errors.Select(e => $"{e.Code}: {e.Description}"));
+                logger.LogError("Seeding the admin account failed: {Errors}", errors);
+                throw new InvalidOperationException($"Seeding the admin account failed: {errors}");
+            }
+
+            var assigned = await userManager.AddToRoleAsync(admin, AppRoles.Admin);
+
+            if (!assigned.Succeeded)
+            {
+                var errors = string.Join("; ", assigned.Errors.Select(e => $"{e.Code}: {e.Description}"));
+                logger.LogError("Assigning the Admin role failed: {Errors}", errors);
+                throw new InvalidOperationException($"Assigning the Admin role failed: {errors}");
+            }
+
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        var assigned = await userManager.AddToRoleAsync(admin, AppRoles.Admin);
-
-        if (!assigned.Succeeded)
+        catch
         {
-            var errors = string.Join("; ", assigned.Errors.Select(e => e.Code + ": " + e.Description));
-            logger.LogError("Assigning the Admin role failed: {Errors}", errors);
-            throw new InvalidOperationException("Assigning the Admin role failed: " + errors);
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
         }
 
         logger.LogInformation("Seeded the admin account {Email} with the {Role} role.", email, AppRoles.Admin);
