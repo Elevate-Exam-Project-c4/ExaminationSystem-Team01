@@ -1,6 +1,7 @@
 ﻿using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOs;
 using exam_system.Features.Identity.Login.ViewModels;
+using exam_system.Features.Identity.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Infrastructure.RateLimiting;
 using MediatR;
@@ -14,7 +15,7 @@ namespace exam_system.Controllers
     [AllowAnonymous]
     [Route("api/auth")]
     [EnableRateLimiting(RateLimitPolicies.Login)]
-    public sealed class LoginController : ControllerBase
+    public  class LoginController : ControllerBase
     {
         private const string RefreshCookieName = "refreshToken";
 
@@ -41,15 +42,7 @@ namespace exam_system.Controllers
             {
                 Response.Headers.CacheControl = "no-store";
 
-                Response.Cookies.Append(RefreshCookieName, result.Data.RefreshToken, new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.Strict,
-                    Expires = new DateTimeOffset(result.Data.RefreshTokenExpiresAt),
-                    Path = "/api/auth",
-                    IsEssential = true
-                });
+                RefreshTokenCookie.Append(Response, result.Data.RefreshToken, result.Data.RefreshTokenExpiresAt);
             }
 
             var response = ResultMapper.Map(

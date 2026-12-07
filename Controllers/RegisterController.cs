@@ -14,7 +14,7 @@ namespace exam_system.Controllers
     [AllowAnonymous]
     [Route("api/auth")]
     [EnableRateLimiting(RateLimitPolicies.Register)]
-    public sealed class RegisterController : ControllerBase
+    public  class RegisterController : ControllerBase
     {
         private readonly IMediator _mediator;
 

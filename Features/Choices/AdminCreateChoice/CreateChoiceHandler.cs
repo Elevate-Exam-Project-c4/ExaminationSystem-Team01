@@ -16,13 +16,14 @@ namespace exam_system.Features.Choices.AdminCreateChoice
         }
         public async Task<RequestResponse<Guid>> Handle(CreateChoiceCommand request, CancellationToken cancellationToken)
         {
-            if(string.IsNullOrWhiteSpace(request.text))
-            {
-                return RequestResponse<Guid>.Fail(Error.Validation("Option.Text.Required",
-                                                            "Option text is required.",
-                                                            nameof(request.text) ));
-            }
-            var choice = new Choice { Text = request.text };
+            var text = request.text?.Trim();
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 500)
+                return RequestResponse<Guid>.Fail(Error.Validation(
+                    "Choice.Text.Invalid", 
+                    "Choice text must contain 1–500 characters.",
+                    nameof(request.text)));
+
+            var choice = new Choice { Text = text };
             _choiceRepository.Add(choice);
             await _unitOfWork.SaveChangesAsync();
             return RequestResponse<Guid>.OK(choice.Id);
