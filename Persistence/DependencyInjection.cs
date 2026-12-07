@@ -17,6 +17,7 @@ public static class DependencyInjection
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
+        services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<AuditingSaveChangesInterceptor>();
 
