@@ -36,9 +36,9 @@ namespace exam_system.Controllers
 
 
         [HttpPut("{id}/choices")]
-        public async Task<IActionResult> Put(Guid id, [FromBody] IReadOnlyList<Guid> ChoiceIds,Guid CorrectChoiceId)
+        public async Task<IActionResult> Put(Guid id, [FromBody] QuestionChoiceConfigurationRequestViewModel vm)
         {
-            RequestResponse response = await _mediator.Send(new configureQuestionChoiceOrchestrator(id, ChoiceIds, CorrectChoiceId));
+            RequestResponse response = await _mediator.Send(new configureQuestionChoiceOrchestrator(id, vm.ChoiceIds, vm.CorrectChoiceId));
             EndPointResponse result = ResultMapper.Map(response);
 
             return StatusCode(result.StatusCode, result);

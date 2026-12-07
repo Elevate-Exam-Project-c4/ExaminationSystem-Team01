@@ -18,17 +18,15 @@ namespace exam_system.Features.Choices.UpdateChoice
         public async Task<RequestResponse> Handle(UpdateChoiceCommand request, CancellationToken cancellationToken)
         {
 
-            
-            if (string.IsNullOrWhiteSpace(request.text))
-            {
-                return RequestResponse.Fail(
-                    Error.Validation(
-                        "Choice.Text.Required",
-                        "Choice text is required.",
-                        nameof(request.text)));
-            }
 
-            
+            var text = request.text?.Trim();
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 500)
+                return RequestResponse<Guid>.Fail(Error.Validation(
+                    "Choice.Text.Invalid", "Choice text must contain 1–500 characters.",
+                    nameof(request.text)));
+
+
+
             var choice = await _choiceRepository.GetByIdAsync(request.id, cancellationToken);
 
             if (choice is null)
@@ -49,7 +47,7 @@ namespace exam_system.Features.Choices.UpdateChoice
                         "Choice is linked to a question. " +
                         "Create a new choice instead."));
             }
-            choice.Text = request.text.Trim();
+            choice.Text = text;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
