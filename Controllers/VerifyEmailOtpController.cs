@@ -13,7 +13,7 @@ namespace exam_system.Controllers
     [AllowAnonymous]
     [Route("api/auth")]
     [EnableRateLimiting(RateLimitPolicies.VerifyEmailOtp)]
-    public sealed class VerifyEmailOtpController : ControllerBase
+    public  class VerifyEmailOtpController : ControllerBase
     {
         private readonly IMediator _mediator;
 

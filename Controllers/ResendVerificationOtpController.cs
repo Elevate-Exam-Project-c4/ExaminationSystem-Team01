@@ -13,7 +13,7 @@ namespace exam_system.Controllers
     [AllowAnonymous]
     [Route("api/auth")]
     [EnableRateLimiting(RateLimitPolicies.ResendOtp)]
-    public sealed class ResendVerificationOtpController : ControllerBase
+    public  class ResendVerificationOtpController : ControllerBase
     {
         private readonly IMediator _mediator;
 
