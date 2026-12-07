@@ -1,5 +1,6 @@
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Features.Quizzes.AdminQuizPublishCheck.DTOs;
+using exam_system.Features.Quizzes.Shared;
 
 namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Services;
 
@@ -22,16 +23,16 @@ public static class QuizReadinessEvaluator
     public static IEnumerable<ReadinessCheckItemDto> EvaluateSettingsChecks(Quiz quiz)
     {
         var trimmedTitle = quiz.Title?.Trim() ?? string.Empty;
-        bool titleValid = trimmedTitle.Length is >= TitleMinLength and <= TitleMaxLength;
+        bool titleValid = trimmedTitle.Length is >= QuizSettingsValidatorExtensions.TitleMinLength and <= QuizSettingsValidatorExtensions.TitleMaxLength;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Settings.Title",
-            Description: $"Quiz title must be between {TitleMinLength} and {TitleMaxLength} characters.",
+            Description: $"Quiz title must be between {QuizSettingsValidatorExtensions.TitleMinLength} and {QuizSettingsValidatorExtensions.TitleMaxLength} characters.",
             Passed: titleValid,
             Details: titleValid ? null : "Quiz title is missing or outside the allowed length.");
 
         bool datesPresent = quiz.StartDate != default && quiz.EndDate != default;
-        var startUtc = NormalizeToUtc(quiz.StartDate);
-        var endUtc = NormalizeToUtc(quiz.EndDate);
+        var startUtc = QuizSettingsValidatorExtensions.NormalizeToUtc(quiz.StartDate);
+        var endUtc = QuizSettingsValidatorExtensions.NormalizeToUtc(quiz.EndDate);
         bool datesValid = datesPresent && endUtc > startUtc;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Settings.Dates",
