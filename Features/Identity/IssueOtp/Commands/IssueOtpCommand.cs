@@ -4,5 +4,6 @@ using MediatR;
 
 namespace exam_system.Features.Identity.IssueOtp.Commands
 {
-    public sealed record IssueOtpCommand(string Email, OtpPurpose Purpose): IRequest<RequestResponse<OtpIssueResult>>;
+   
+    public  record IssueOtpCommand(string Email, OtpPurpose Purpose, TimeSpan? ResendCooldown = null) : IRequest<RequestResponse<OtpIssueResult>>;
 }

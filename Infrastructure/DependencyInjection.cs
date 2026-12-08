@@ -20,6 +20,7 @@ namespace exam_system.Infrastructure
                 .Validate(o => o.AccessTokenMinutes > 0 && o.RefreshTokenDays > 0, "Jwt token lifetimes must be positive.")
                 .ValidateOnStart();
             services.AddSingleton<IOtpService, MemoryCacheOtpService>();
+            services.AddSingleton<IPasswordResetTokenService, MemoryCachePasswordResetTokenService>();
             services.AddTransient<IEmailSender, SmtpEmailSender>();
 
             return services;
