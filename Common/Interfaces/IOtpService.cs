@@ -11,6 +11,7 @@
         Valid,
         Invalid,
         NotFound, // expir , used
+        Expired, // was issued, but its 10 minutes are gone or it was replaced
         TooManyAttempts //lock untill code expire
     }
 
@@ -28,7 +29,9 @@
 
     public interface IOtpService
     {
-        Task<OtpIssueResult> TryIssueAsync(string email, OtpPurpose purpose, CancellationToken cancellationToken = default);  
+        Task<OtpIssueResult> TryIssueAsync(string email, OtpPurpose purpose, CancellationToken cancellationToken = default);
+        Task<OtpIssueResult> TryReissueAsync(string email, OtpPurpose purpose, TimeSpan cooldown, CancellationToken cancellationToken = default);
+
         Task<OtpVerificationResult> VerifyAsync(string email, OtpPurpose purpose, string code, CancellationToken cancellationToken = default);
         Task InvalidateAsync(string email, OtpPurpose purpose, CancellationToken cancellationToken = default);
     }

@@ -5,7 +5,7 @@ using MediatR;
 
 namespace exam_system.Features.Identity.IssueOtp.Handlers
 {
-    public sealed class IssueOtpCommandHandler: IRequestHandler<IssueOtpCommand, RequestResponse<OtpIssueResult>>
+    public  class IssueOtpCommandHandler : IRequestHandler<IssueOtpCommand, RequestResponse<OtpIssueResult>>
     {
         private readonly IOtpService _otpService;
 
@@ -16,8 +16,9 @@ namespace exam_system.Features.Identity.IssueOtp.Handlers
 
         public async Task<RequestResponse<OtpIssueResult>> Handle(IssueOtpCommand request, CancellationToken cancellationToken)
         {
-         
-            var issue = await _otpService.TryIssueAsync(request.Email, request.Purpose, cancellationToken);
+            var issue = request.ResendCooldown is { } cooldown
+                ? await _otpService.TryReissueAsync(request.Email, request.Purpose, cooldown, cancellationToken)
+                : await _otpService.TryIssueAsync(request.Email, request.Purpose, cancellationToken);
 
             return RequestResponse<OtpIssueResult>.OK(issue);
         }
