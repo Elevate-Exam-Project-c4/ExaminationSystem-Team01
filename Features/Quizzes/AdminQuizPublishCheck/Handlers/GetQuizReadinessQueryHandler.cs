@@ -20,43 +20,33 @@ public sealed class GetQuizReadinessQueryHandler : IRequestHandler<GetQuizReadin
 
     public async Task<RequestResponse<QuizReadinessResultDto>> Handle(GetQuizReadinessQuery request, CancellationToken cancellationToken)
     {
-        Quiz? quiz = await _quizRepository.GetAllAsNoTracking().IgnoreQueryFilters().AsSplitQuery()
+        QuizReadinessData? quiz = await _quizRepository.GetAllAsNoTracking()
+            .IgnoreQueryFilters()
+            .AsSplitQuery()
             .Where(q => q.Id == request.QuizId && !q.IsDeleted && !q.Diploma.IsDeleted)
-            .Select(q => new Quiz
-            {
-                Id = q.Id,
-                Title = q.Title,
-                StartDate = q.StartDate,
-                EndDate = q.EndDate,
-                DurationMinutes = q.DurationMinutes,
-                PassScore = q.PassScore,
-                MaxAttempts = q.MaxAttempts,
-                QuizQuestions = q.QuizQuestions.Where(qq => !qq.IsDeleted)
-                    .Select(qq => new QuizQuestion
-                    {
-                        QuestionId = qq.QuestionId,
-                        OrderIndex = qq.OrderIndex,
-                        Question = new Question
-                        {
-                            Id = qq.Question.Id,
-                            IsDeleted = qq.Question.IsDeleted,
-                            Text = qq.Question.Text,
-                            QuestionChoices = qq.Question.QuestionChoices.Where(qc => !qc.IsDeleted)
-                                .Select(qc => new QuestionChoice
-                                {
-                                    ChoiceId = qc.ChoiceId,
-                                    OrderIndex = qc.OrderIndex,
-                                    IsCorrect = qc.IsCorrect,
-                                    Choice = new Choice
-                                    {
-                                        Id = qc.Choice.Id,
-                                        IsDeleted = qc.Choice.IsDeleted,
-                                        Text = qc.Choice.Text
-                                    }
-                                }).ToList()
-                        }
-                    }).ToList()
-            })
+            .Select(q => new QuizReadinessData(
+                q.Id,
+                q.Title,
+                q.StartDate,
+                q.EndDate,
+                q.DurationMinutes,
+                q.PassScore,
+                q.MaxAttempts,
+                q.QuizQuestions.Where(qq => !qq.IsDeleted)
+                    .Select(qq => new ReadinessQuestionData(
+                        qq.QuestionId,
+                        qq.OrderIndex,
+                        qq.Question.IsDeleted,
+                        qq.Question.Text,
+                        qq.Question.QuestionChoices.Where(qc => !qc.IsDeleted)
+                            .Select(qc => new ReadinessChoiceData(
+                                qc.ChoiceId,
+                                qc.OrderIndex,
+                                qc.IsCorrect,
+                                qc.Choice.IsDeleted,
+                                qc.Choice.Text))
+                            .ToList()))
+                    .ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (quiz is null)
