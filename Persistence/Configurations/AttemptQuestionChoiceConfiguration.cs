@@ -19,7 +19,8 @@ namespace exam_system.Persistence.Configurations
             // Composite FK to the snapshot question.
             builder.HasOne(aqc => aqc.AttemptQuestion)
                    .WithMany(q => q.AttemptQuestionChoices)
-                   .HasForeignKey(aqc => aqc.Id);
+                   .HasForeignKey(aqc => new { aqc.AttemptId, aqc.QuestionId })
+                   .HasPrincipalKey(aq => new { aq.AttemptId, aq.QuestionId });
 
             builder.HasOne(aqc => aqc.Choice)
                    .WithMany(c => c.AttemptQuestionChoices)
