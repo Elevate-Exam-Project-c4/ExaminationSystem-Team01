@@ -1,4 +1,5 @@
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Commands;
+using exam_system.Features.Quizzes.AdminUnpublishQuiz.DTOs;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Orchestrators;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Queries;
 using exam_system.Features.Shared.Results;
@@ -7,7 +8,7 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.AdminUnpublishQuiz.Handlers;
 
-public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<UnpublishQuizOrchestratorCommand, RequestResponse>
+public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<UnpublishQuizOrchestratorCommand, RequestResponse<UnpublishQuizResultDto>>
 {
     private readonly IMediator _mediator;
     private readonly IUnitOfWork _unitOfWork;
@@ -18,9 +19,15 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<RequestResponse> Handle(UnpublishQuizOrchestratorCommand request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<UnpublishQuizResultDto>> Handle(UnpublishQuizOrchestratorCommand request, CancellationToken cancellationToken)
     {
-        var utcNow = DateTime.UtcNow;
+        //TODO:finalize expired quiz attempts
+             //These are temporary lines to finalize expired quiz attempts before unpublishing the quiz.
+        //var finalizeResult = await _mediator.Send(new ExampleCommand(request.QuizId, DateTime.UtcNow), cancellationToken);
+        //if(!finalizeResult.Success)
+        //{
+        //    return RequestResponse.Fail(finalizeResult.Errors.ToArray());
+        //}
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -31,42 +38,30 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
             if (!unpublishResult.Success)
             {
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse.Fail(unpublishResult.Errors.ToArray());
+                return RequestResponse<UnpublishQuizResultDto>.Fail([.. unpublishResult.Errors]);
             }
 
-            if (!unpublishResult.Data)
+            if (unpublishResult.Data.AlreadyDraft)
             {
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse.OK();
-            }
-
-            var finalizeResult = await _mediator.Send(
-                new FinalizeExpiredQuizAttemptsCommand(request.QuizId, utcNow),
-                cancellationToken);
-
-            if (!finalizeResult.Success)
-            {
-                await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return finalizeResult;
+                return RequestResponse<UnpublishQuizResultDto>.OK(unpublishResult.Data);
             }
 
             var activeAttemptsResult = await _mediator.Send(new HasActiveQuizAttemptsQuery(request.QuizId), cancellationToken);
             if (!activeAttemptsResult.Success)
             {
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse.Fail(activeAttemptsResult.Errors.ToArray());
+                return RequestResponse<UnpublishQuizResultDto>.Fail([.. activeAttemptsResult.Errors]);
             }
 
             if (activeAttemptsResult.Data)
             {
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse.Fail(
-                    Error.Conflict("Quiz.ActiveAttempts",
-                        "Cannot unpublish quiz while one or more students have an in-progress attempt."));
+                return RequestResponse<UnpublishQuizResultDto>.Fail(Error.Conflict("Quiz.ActiveAttempts", "Cannot unpublish quiz while one or more students have an in-progress attempt."));
             }
 
             await _unitOfWork.CommitAsync(cancellationToken);
-            return RequestResponse.OK();
+            return RequestResponse<UnpublishQuizResultDto>.OK(unpublishResult.Data);
         }
         catch
         {
