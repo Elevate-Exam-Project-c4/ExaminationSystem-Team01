@@ -21,7 +21,8 @@ namespace exam_system.Features.Questions.GetAllQuestions.Handlers
                 .Select(q => new GetAllQuestionsDTO
                 {
                     Context = q.Text,
-                    Explain = q.Explanation ?? string.Empty
+                    Explain = q.Explanation ?? string.Empty,
+                    Status = q.Status
                 })
                 .ToPagedResultAsync(request.Pagination, cancellationToken);
             return RequestResponse<PaginatedResult<GetAllQuestionsDTO>>.OK(PaginationResult);

@@ -8,7 +8,7 @@ namespace exam_system.Domain.Entities.ContentManagement
     {
         public string Text { get; set; } = string.Empty;
         public string? Explanation { get; set; }
-        //public QuestionStatus Status { get; set; }
+        public QuestionStatus Status { get; set; }
 
         public ICollection<QuestionChoice> QuestionChoices { get; set; }= [];
 

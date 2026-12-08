@@ -1,45 +1,49 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.Commands;
+using exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.Orchestrators;
 using exam_system.Features.AdminConfigureQuizQuestions.Errors;
+using exam_system.Features.AdminConfigureQuizQuestions.GetQuizQuestionById.Queries;
 using exam_system.Features.Questions;
 using exam_system.Features.Questions.GetQuestionById.Queries;
+using exam_system.Features.Quizzes.AdminGetQuizDetail.Queries;
 using exam_system.Features.Quizzes.IsQuizLockedService.Queries;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
-
+using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.OrchestratorsHandlers
 {
-    public class DeleteQuestionFromQuizOrchestratorHandler : IRequestHandler<DeleteQuestionFromQuizCommand, RequestResponse<bool>>
+    public class DeleteQuestionFromQuizOrchestratorHandler : IRequestHandler<DeleteQuestionFromQuizOrchestrator, RequestResponse<bool>>
     {
         private readonly IMediator _mediator;
-        private readonly IGenericRepository<QuizQuestion> _quizQuestionRepository;
-        public DeleteQuestionFromQuizOrchestratorHandler(IMediator mediator, IGenericRepository<QuizQuestion> quizQuestionRepository)
+        public DeleteQuestionFromQuizOrchestratorHandler(IMediator mediator)
         {
             _mediator = mediator;
-            _quizQuestionRepository = quizQuestionRepository;
         }
-        public async Task<RequestResponse<bool>> Handle(DeleteQuestionFromQuizCommand request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<bool>> Handle(DeleteQuestionFromQuizOrchestrator request, CancellationToken cancellationToken)
         {
             // check if the quiz exists
-            //var quizz = _mediator.Send(new);
+            var quiz = await _mediator.Send(new GetQuizDetailQuery(request.QuizId), cancellationToken);
+            if(!quiz.Success)
+            {
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+            }
 
             // check if the question exists
             var question = await _mediator.Send(new GetQuestionByIdQuery(request.QuestionId), cancellationToken);
-            if (question == null)
+            if (!question.Success)
             {
                 return RequestResponse<bool>.Fail(QuestionErrors.NotFound(request.QuestionId));
             }
             // check if the quiz is locked
-            var quiz = await _mediator.Send(new IsQuizLockedQuery(request.QuizId), cancellationToken);
-            if (quiz == null)
+            var Quiz = await _mediator.Send(new IsQuizLockedQuery(request.QuizId), cancellationToken);
+            if (!Quiz.Success)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
-            var quizQuestionExist = _quizQuestionRepository.GetAll()
-                .Where(qq => qq.QuestionId == request.QuestionId && qq.QuizId == request.QuizId)
-                .Any();
-            if (!quizQuestionExist)
+
+            var quizQuestion = await _mediator.Send(new GetQuizQuestionByIdQuery(request.QuizId, request.QuestionId));
+            if(!quizQuestion.Success)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
             }

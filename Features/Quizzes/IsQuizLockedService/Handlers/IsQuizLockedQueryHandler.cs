@@ -5,6 +5,7 @@ using exam_system.Features.Quizzes.IsQuizLockedService.Queries;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Quizzes.IsQuizLockedService.Handlers
 {
@@ -17,22 +18,20 @@ namespace exam_system.Features.Quizzes.IsQuizLockedService.Handlers
         }
         public async Task<RequestResponse<bool>> Handle(IsQuizLockedQuery request, CancellationToken cancellationToken)
         {
-            var quiz = _quizRepository.GetAll()
-                .Where(q => q.Id == request.QuizId)
+            var quiz = await _quizRepository.GetAll()
+                .IgnoreQueryFilters()
+                .Where(q => q.Id == request.QuizId && q.IsDeleted == false)
                 .Select(q => new
                 {
                     status = q.Status,
                     hasAttempts = q.Attempts.Any()
-                }).FirstOrDefault();
+                }).FirstOrDefaultAsync();
+
             if(quiz == null)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
             }
-            if(quiz.status == QuizStatus.Published || quiz.hasAttempts)
-            {
-                return RequestResponse<bool>.OK(true);
-            }
-            return RequestResponse<bool>.OK(false);
+            return RequestResponse<bool>.OK(quiz.status != QuizStatus.Draft || quiz.hasAttempts);
         }
     }
 }

@@ -5,6 +5,7 @@ using exam_system.Features.Quizzes.IsQuizLockedService.Queries;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Handlers
 {
@@ -19,11 +20,11 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Ha
         }
         public async Task<RequestResponse<bool>> Handle(ClearQuizQuestionsCommand request, CancellationToken cancellationToken)
         {
-            var quizQuestions = _quizQuestionRepository.GetAll()
+            var quizQuestions = await _quizQuestionRepository.GetAll()
                                 .Where(qq => qq.QuizId == request.quizId)
-                                .ToList();
+                                .ToListAsync(cancellationToken);
 
-            if (!quizQuestions.Any())
+            if (quizQuestions.Count == 0)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
             }

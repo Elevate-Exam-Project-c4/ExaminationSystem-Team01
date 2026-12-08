@@ -21,7 +21,8 @@ namespace exam_system.Features.Questions.GetQuestionById.Handlers
                 .Select(q => new GetQuestionByIdDTO
                 {
                     Context = q.Text,
-                    Explain = q.Explanation ?? string.Empty
+                    Explain = q.Explanation ?? string.Empty,
+                    Status = q.Status
                 })
                 .FirstOrDefault();
             if(question is null)

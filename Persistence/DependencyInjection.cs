@@ -1,11 +1,9 @@
 using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Entities.Identity;
-using exam_system.Domain.Interfaces.QuestionInterfaces;
 using exam_system.Persistence.Context;
 using exam_system.Persistence.DataAccess;
 using exam_system.Persistence.Implementation;
-using exam_system.Persistence.Implementation.QuestionImplementation;
 using exam_system.Persistence.Interceptors;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +15,7 @@ public static class DependencyInjection
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
+        services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<AuditingSaveChangesInterceptor>();
 
@@ -28,7 +27,6 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-        services.AddScoped<IQuestionRepository, QuestionRepository>();
 
         services.AddIdentityCore<ApplicationUser>(options =>
         {

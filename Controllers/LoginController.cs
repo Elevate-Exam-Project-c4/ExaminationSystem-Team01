@@ -1,13 +1,19 @@
-﻿using Azure;
-using exam_system.Features.Identity.Login.Commands;
+﻿using exam_system.Features.Identity.Login.Commands;
 using exam_system.Features.Identity.Login.DTOs;
 using exam_system.Features.Identity.Login.ViewModels;
 using exam_system.Features.Shared.Results;
+using exam_system.Infrastructure.RateLimiting;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace exam_system.Controllers
 {
+    [ApiController]
+    [AllowAnonymous]
+    [Route("api/auth")]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public sealed class LoginController : ControllerBase
     {
         private const string RefreshCookieName = "refreshToken";
@@ -37,12 +43,12 @@ namespace exam_system.Controllers
 
                 Response.Cookies.Append(RefreshCookieName, result.Data.RefreshToken, new CookieOptions
                 {
-                    HttpOnly = true,                                     
-                    Secure = true,                                        
-                    SameSite = SameSiteMode.Strict,                       
-                    Expires = new DateTimeOffset(result.Data.RefreshTokenExpiresAt), 
-                    Path = "/api/auth",                                  
-                    IsEssential = true                                   
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Strict,
+                    Expires = new DateTimeOffset(result.Data.RefreshTokenExpiresAt),
+                    Path = "/api/auth",
+                    IsEssential = true
                 });
             }
 
