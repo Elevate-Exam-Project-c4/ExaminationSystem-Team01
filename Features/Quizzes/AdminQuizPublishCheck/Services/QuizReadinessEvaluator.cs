@@ -1,4 +1,3 @@
-using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Features.Quizzes.AdminQuizPublishCheck.DTOs;
 using exam_system.Features.Quizzes.Shared;
 
@@ -6,21 +5,20 @@ namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Services;
 
 public static class QuizReadinessEvaluator
 {
-
-    public static QuizReadinessResultDto Evaluate(Quiz quiz)
+    public static QuizReadinessResultDto Evaluate(QuizReadinessData quiz)
     {
-        var quizQuestions = quiz.QuizQuestions.ToList();
+        var questions = quiz.Questions ?? [];
 
         var checks = new List<ReadinessCheckItemDto>();
         checks.AddRange(EvaluateSettingsChecks(quiz));
-        checks.AddRange(EvaluateQuestionChecks(quizQuestions));
-        checks.AddRange(EvaluateChoiceChecks(quizQuestions));
+        checks.AddRange(EvaluateQuestionChecks(questions));
+        checks.AddRange(EvaluateChoiceChecks(questions));
 
         bool isReady = checks.All(c => c.Passed);
         return new QuizReadinessResultDto(quiz.Id, isReady, checks);
     }
 
-    public static IEnumerable<ReadinessCheckItemDto> EvaluateSettingsChecks(Quiz quiz)
+    public static IEnumerable<ReadinessCheckItemDto> EvaluateSettingsChecks(QuizReadinessData quiz)
     {
         var trimmedTitle = quiz.Title?.Trim() ?? string.Empty;
         bool titleValid = trimmedTitle.Length is >= QuizSettingsValidatorExtensions.TitleMinLength and <= QuizSettingsValidatorExtensions.TitleMaxLength;
@@ -57,21 +55,22 @@ public static class QuizReadinessEvaluator
         bool maxAttemptsValid = !quiz.MaxAttempts.HasValue || quiz.MaxAttempts.Value > 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Settings.MaxAttempts",
-            Description: "MaxAttempts must be greater than 0.",
+            Description: "MaxAttempts must be positive or null for unlimited attempts.",
             Passed: maxAttemptsValid,
             Details: maxAttemptsValid ? null : $"MaxAttempts is {quiz.MaxAttempts}.");
     }
 
-    public static IEnumerable<ReadinessCheckItemDto> EvaluateQuestionChecks(IReadOnlyList<QuizQuestion> quizQuestions)
+    public static IEnumerable<ReadinessCheckItemDto> EvaluateQuestionChecks(IReadOnlyList<ReadinessQuestionData> questions)
     {
-        bool hasMinimumQuestions = quizQuestions.Count >= 1;
+        bool hasMinimumQuestions = questions.Count >= 1;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Questions.MinimumCount",
             Description: "Quiz must have at least one active assigned question.",
             Passed: hasMinimumQuestions,
             Details: hasMinimumQuestions ? null : "No active questions are assigned to this quiz.");
 
-        var invalidContentQuestions = quizQuestions.Where(qq => qq.Question is null || qq.Question.IsDeleted || string.IsNullOrWhiteSpace(qq.Question.Text)).Select(qq => qq.QuestionId).ToList();
+        var invalidContentQuestions = questions.Where(q => q.IsDeleted || string.IsNullOrWhiteSpace(q.Text))
+            .Select(q => q.QuestionId).ToList();
         bool questionContentValid = invalidContentQuestions.Count == 0;
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Questions.ValidContent",
@@ -79,7 +78,7 @@ public static class QuizReadinessEvaluator
             Passed: questionContentValid,
             Details: questionContentValid ? null : $"Invalid or deleted question(s): {string.Join(", ", invalidContentQuestions)}.");
 
-        bool hasInvalidOrDuplicateQuestionPositions = quizQuestions.Any(qq => qq.OrderIndex < 0) || quizQuestions.GroupBy(qq => qq.OrderIndex).Any(g => g.Count() > 1);
+        bool hasInvalidOrDuplicateQuestionPositions = questions.Any(q => q.OrderIndex < 0) || questions.GroupBy(q => q.OrderIndex).Any(g => g.Count() > 1);
         yield return new ReadinessCheckItemDto(
             Rule: "Quiz.Questions.UniquePositions",
             Description: "All assigned questions must have non-negative, unique OrderIndex positions.",
@@ -87,11 +86,9 @@ public static class QuizReadinessEvaluator
             Details: !hasInvalidOrDuplicateQuestionPositions ? null : "Duplicate or negative question OrderIndex detected.");
     }
 
-    public static IEnumerable<ReadinessCheckItemDto> EvaluateChoiceChecks(IReadOnlyList<QuizQuestion> quizQuestions)
+    public static IEnumerable<ReadinessCheckItemDto> EvaluateChoiceChecks(IReadOnlyList<ReadinessQuestionData> questions)
     {
-        var questionChoices = quizQuestions.Select(qq => (
-                qq.QuestionId,
-                Choices: qq.Question?.QuestionChoices.ToList() ?? [])).ToList();
+        var questionChoices = questions.Select(q => (q.QuestionId, Choices: q.Choices ?? [])).ToList();
 
         var questionsWithFewerThanTwoChoices = questionChoices.Where(x => x.Choices.Count < 2).Select(x => x.QuestionId).ToList();
         bool choicesMinCountValid = questionsWithFewerThanTwoChoices.Count == 0;
@@ -101,7 +98,7 @@ public static class QuizReadinessEvaluator
             Passed: choicesMinCountValid,
             Details: choicesMinCountValid ? null : $"Question(s) with fewer than 2 active choices: {string.Join(", ", questionsWithFewerThanTwoChoices)}.");
 
-        var questionsWithInvalidChoiceContent = questionChoices.Where(x => x.Choices.Any(c => c.Choice is null || c.Choice.IsDeleted || string.IsNullOrWhiteSpace(c.Choice.Text)))
+        var questionsWithInvalidChoiceContent = questionChoices.Where(x => x.Choices.Any(c => c.IsDeleted || string.IsNullOrWhiteSpace(c.Text)))
             .Select(x => x.QuestionId).ToList();
         bool choiceContentValid = questionsWithInvalidChoiceContent.Count == 0;
         yield return new ReadinessCheckItemDto(
@@ -112,7 +109,7 @@ public static class QuizReadinessEvaluator
 
         var questionsWithDuplicateChoices = questionChoices
             .Where(x => x.Choices.Select(c => c.ChoiceId).Distinct().Count() != x.Choices.Count ||
-                        x.Choices.Select(c => (c.Choice?.Text ?? string.Empty).Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != x.Choices.Count)
+                        x.Choices.Select(c => (c.Text ?? string.Empty).Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != x.Choices.Count)
             .Select(x => x.QuestionId).ToList();
         bool choicesDistinctValid = questionsWithDuplicateChoices.Count == 0;
         yield return new ReadinessCheckItemDto(
