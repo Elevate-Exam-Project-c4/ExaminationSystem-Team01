@@ -19,6 +19,8 @@ namespace exam_system.Infrastructure.RateLimiting
         public const string VerifyPasswordResetOtp = "VerifyPasswordResetOtp";
 
         public const string ResetPassword = "ResetPassword";
+
+        public const string ResendPasswordResetOtp = "ResendPasswordResetOtp";
     }
 
     public static class RateLimitingExtensions
@@ -55,6 +57,7 @@ namespace exam_system.Infrastructure.RateLimiting
                 options.AddPolicy(RateLimitPolicies.ForgotPassword, http => PerClientIp(http, permitLimit: 5, TimeSpan.FromMinutes(10)));
                 options.AddPolicy(RateLimitPolicies.VerifyPasswordResetOtp, http => PerClientIp(http, permitLimit: 10, TimeSpan.FromMinutes(10)));
                 options.AddPolicy(RateLimitPolicies.ResetPassword, http => PerClientIp(http, permitLimit: 10, TimeSpan.FromMinutes(10)));
+                options.AddPolicy(RateLimitPolicies.ResendPasswordResetOtp, http => PerClientIp(http, permitLimit: 5, TimeSpan.FromMinutes(10)));
             });
 
             return services;
