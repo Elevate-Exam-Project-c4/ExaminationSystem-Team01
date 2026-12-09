@@ -8,11 +8,12 @@ using exam_system.Features.Diplomas.AdminUpdateDiploma.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Controllers
 {
-    // Admin-only. TODO(EXAM-8): add [Authorize(Roles = "Admin")] attribute once authentication is merged.
+    [Authorize(Roles = "Admin")]
     [ApiController]
     [Route("api/[controller]")]
     public class DiplomaController : ControllerBase

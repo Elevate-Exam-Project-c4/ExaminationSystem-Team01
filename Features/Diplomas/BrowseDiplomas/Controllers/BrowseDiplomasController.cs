@@ -4,11 +4,12 @@ using exam_system.Features.Diplomas.BrowseDiplomas.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Diplomas.BrowseDiplomas.Controllers
 {
-    // Student-only. TODO(EXAM-8): add [Authorize(Roles = "Student")] once authentication is merged.
+    [Authorize(Roles = "Student")]
     [ApiController]
     [Route("api/diplomas")]
     public class BrowseDiplomasController : ControllerBase

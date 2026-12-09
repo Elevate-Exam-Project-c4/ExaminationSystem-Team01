@@ -11,8 +11,11 @@ namespace exam_system.Features.Shared
         {
             var totalCount = await query.CountAsync(cancellationToken);
 
+            if (!TryCalculate(request.PageNumber, request.PageSize, out var offset))
+                throw new ArgumentOutOfRangeException(nameof(request), "Invalid pagination range");
+
             var items = await query
-                .Skip((request.PageNumber - 1) * request.PageSize)
+                .Skip(offset)
                 .Take(request.PageSize)
                 .ToListAsync(cancellationToken);
 
@@ -23,6 +26,21 @@ namespace exam_system.Features.Shared
                 PageSize = request.PageSize,
                 TotalCount = totalCount
             };
+        }
+
+        private static bool TryCalculate(int pageNumber, int pageSize, out int offset)
+        {
+            offset = 0;
+
+            if (pageNumber < 1 || pageSize < 1)
+                return false;
+
+            var value = ((long)pageNumber - 1) * pageSize;
+            if (value > int.MaxValue)
+                return false;
+
+            offset = (int)value;
+            return true;
         }
     }
 

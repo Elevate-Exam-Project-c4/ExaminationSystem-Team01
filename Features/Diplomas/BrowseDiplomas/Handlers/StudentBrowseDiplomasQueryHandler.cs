@@ -1,7 +1,6 @@
 ﻿using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Enums;
-using exam_system.Features.Diplomas.AdminBrowseDiplomas.DTOs;
 using exam_system.Features.Diplomas.BrowseDiplomas.DTOs;
 using exam_system.Features.Diplomas.BrowseDiplomas.Queries;
 using exam_system.Features.Shared;
@@ -25,8 +24,9 @@ namespace exam_system.Features.Diplomas.BrowseDiplomas.Handlers
 
         public async Task<RequestResponse<PaginatedResult<StudentBrowseDiplomasDto>>> Handle(StudentBrowseDiplomasQuery request, CancellationToken cancellationToken)
         {
-            if (!Guid.TryParse(_currentUser.UserId, out var studentId))
+            if (!Guid.TryParse(_currentUser.UserId, out var studentId) || studentId == Guid.Empty)
                 return RequestResponse<PaginatedResult<StudentBrowseDiplomasDto>>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
+
 
             var result = _repository.GetAllAsNoTracking()
                 .Where(d => d.Quizzes.Any(q => q.Status == QuizStatus.Published && !q.IsDeleted));
