@@ -18,7 +18,7 @@ namespace exam_system.Features.Quizzes.AdminDeleteQuiz.Handlers
 
         public async Task<RequestResponse> Handle(DetachQuizQuestionsCommand request, CancellationToken cancellationToken)
         {
-            var relationships =  _quizRepository.GetAllAsNoTracking().Where(x => x.QuizId == request.QuizId);
+            var relationships =  _quizRepository.GetAll().Where(x => x.QuizId == request.QuizId);
 
             foreach (var relationship in relationships)
             {

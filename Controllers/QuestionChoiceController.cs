@@ -1,12 +1,15 @@
-﻿using exam_system.Features.Choices.configureQuestionChoice;
+﻿using exam_system.Common.Constants;
+using exam_system.Features.Choices.configureQuestionChoice;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Controllers
 {
     [Route("api/questions")]
     [ApiController]
+    [Authorize(Roles = AppRoles.Admin)]
     public class QuestionChoiceController : ControllerBase
     {
         private IMediator _mediator;
