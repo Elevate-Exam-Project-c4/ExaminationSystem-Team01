@@ -25,7 +25,7 @@ public class AppDbContext( DbContextOptions<AppDbContext> options,IHttpContextAc
     public DbSet<AttemptQuestion> AttemptQuestions { get; set; }
     public DbSet<AttemptQuestionChoice> AttemptQuestionChoices { get; set; }
     public DbSet<AttemptAnswer> AttemptAnswers { get; set; }
-    //public DbSet<OtpCode> OtpCodes { get; set; } not now
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

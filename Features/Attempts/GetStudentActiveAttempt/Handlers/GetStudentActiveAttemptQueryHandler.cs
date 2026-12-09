@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Interfaces;
+using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
 using exam_system.Features.Attempts.GetStudentActiveAttempt.DTOs;
@@ -28,8 +28,9 @@ namespace exam_system.Features.Attempts.GetStudentActiveAttempt.Handlers
             if (!Guid.TryParse(_currentUser.UserId, out var studentId) || studentId == Guid.Empty)
                 return RequestResponse<ActiveAttemptDto?>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
 
+            var now = DateTime.UtcNow;
             var active = await _repository.GetAllAsNoTracking()
-                .Where(a => a.StudentId == studentId && a.Status == AttemptStatus.InProgress)
+                .Where(a => a.StudentId == studentId && a.Status == AttemptStatus.InProgress && a.Deadline > now)
                 .Select(a => new ActiveAttemptDto
                 {
                     AttemptId = a.Id,

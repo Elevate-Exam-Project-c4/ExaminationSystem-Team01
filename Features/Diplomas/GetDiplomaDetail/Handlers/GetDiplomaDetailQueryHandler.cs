@@ -1,4 +1,4 @@
-﻿using exam_system.Common.Interfaces;
+using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Enums;
 using exam_system.Features.Diplomas.GetDiplomaDetail.common;
@@ -66,8 +66,8 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Handlers
             {
                 var availability = QuizAvailabilityRules.Derive(q.StartDate, q.EndDate, q.ActiveAttemptsCount, now);
                 var remaining = QuizAvailabilityRules.RemainingAttempts(q.MaxAttempts, q.FinalizedAttempts);
-                var resumable = request.ActiveAttempt is not null && request.ActiveAttempt.QuizId == q.Id;
-                var otherActive = request.ActiveAttempt is not null && request.ActiveAttempt.QuizId != q.Id;
+                var resumable = request.ActiveAttempt is not null && request.ActiveAttempt.Deadline > now && request.ActiveAttempt.QuizId == q.Id;
+                var otherActive = request.ActiveAttempt is not null && request.ActiveAttempt.Deadline > now && request.ActiveAttempt.QuizId != q.Id;
                 var blockReason = resumable ? null : QuizAvailabilityRules.GetStartBlockReason(availability,
                     diploma.IsEnrolled, remaining, otherActive);
                 return new QuizSummaryDto

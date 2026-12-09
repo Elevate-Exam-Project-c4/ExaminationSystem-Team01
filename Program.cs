@@ -5,6 +5,7 @@ using exam_system.Infrastructure.Security;
 using exam_system.Persistence;
 using FluentValidation;
 using MediatR;
+using exam_system.Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -63,6 +64,9 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBeh
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
+
+//seed
+await AppDbContextSeed.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {

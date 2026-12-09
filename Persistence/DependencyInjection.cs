@@ -1,3 +1,4 @@
+using exam_system.Common.Constants;
 using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Entities.Identity;
@@ -17,6 +18,7 @@ public static class DependencyInjection
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
+        services.Configure<SeedAdminSettings>(configuration.GetSection(SeedAdminSettings.SectionName));
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<AuditingSaveChangesInterceptor>();
 
@@ -36,6 +38,12 @@ public static class DependencyInjection
 
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Password.RequiredLength = PasswordPolicy.MinLength;
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.Password.RequiredUniqueChars = 1;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
 

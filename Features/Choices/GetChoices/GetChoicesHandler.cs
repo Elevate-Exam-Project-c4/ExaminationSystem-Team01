@@ -18,18 +18,12 @@ namespace exam_system.Features.Choices.GetChoices
         public async Task<RequestResponse<PaginatedResult<ChoiceDto>>> Handle(GetChoicesQuery request, CancellationToken cancellationToken)
         {
 
-            if (request.paginationRequest.PageNumber < 1 ||
-                (request.paginationRequest.PageNumber - 1) *
-                request.paginationRequest.PageSize > int.MaxValue)
-                        {
-                            return RequestResponse<PaginatedResult<ChoiceDto>>.Fail(
-                                Error.Validation(
-                                    "Pagination.InvalidPageNumber",
-                                    "Page number is invalid.",
-                                    "PageNumber"
-                                )
-                            );
-                         }
+            var p = request.paginationRequest;
+            if (p.PageNumber < 1 || ((long)p.PageNumber - 1) * p.PageSize > int.MaxValue)
+                return RequestResponse<PaginatedResult<ChoiceDto>>.Fail(Error.Validation(
+                    "Pagination.InvalidPageNumber", 
+                    "The page offset is invalid.", 
+                    "PageNumber"));
 
 
             IQueryable<Choice> choices = _choiceRepository.GetAll().AsNoTracking();
