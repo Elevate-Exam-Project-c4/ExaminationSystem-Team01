@@ -1,4 +1,3 @@
-using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
 using exam_system.Features.Attempts.ResumeAttempt.DTOs;
@@ -13,29 +12,16 @@ namespace exam_system.Features.Attempts.ResumeAttempt.Handlers;
 public sealed class ResumeAttemptQueryHandler : IRequestHandler<ResumeAttemptQuery, RequestResponse<ResumeAttemptDto>>
 {
     private readonly IGenericRepository<QuizAttempt> _attemptRepository;
-    private readonly ICurrentUserService _currentUserService;
-    private readonly IAttemptFinalizationService _finalizationService;
 
-    public ResumeAttemptQueryHandler(
-        IGenericRepository<QuizAttempt> attemptRepository,
-        ICurrentUserService currentUserService,
-        IAttemptFinalizationService finalizationService)
+    public ResumeAttemptQueryHandler(IGenericRepository<QuizAttempt> attemptRepository)
     {
         _attemptRepository = attemptRepository;
-        _currentUserService = currentUserService;
-        _finalizationService = finalizationService;
     }
 
     public async Task<RequestResponse<ResumeAttemptDto>> Handle(ResumeAttemptQuery request, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(_currentUserService.UserId, out var studentId))
-            return RequestResponse<ResumeAttemptDto>.Fail(
-                Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
-
-        var finalized = await _finalizationService.FinalizeExpiredAttemptAsync(request.AttemptId, cancellationToken);
-
         var attempt = await _attemptRepository.GetAllAsNoTracking()
-            .Where(a => a.Id == request.AttemptId && a.StudentId == studentId)
+            .Where(a => a.Id == request.AttemptId && a.StudentId == request.StudentId)
             .Select(a => new
             {
                 a.Id,
@@ -68,16 +54,22 @@ public sealed class ResumeAttemptQueryHandler : IRequestHandler<ResumeAttemptQue
             .FirstOrDefaultAsync(cancellationToken);
 
         if (attempt is null)
+        {
             return RequestResponse<ResumeAttemptDto>.Fail(
                 Error.NotFound("Attempt.NotFound", $"Attempt with id '{request.AttemptId}' was not found."));
+        }
 
-        if (finalized || attempt.Status != AttemptStatus.InProgress)
+        if (request.IsAlreadyFinalized || attempt.Status != AttemptStatus.InProgress)
+        {
             return RequestResponse<ResumeAttemptDto>.Fail(
                 Error.Conflict("Attempt.AlreadyFinalized", "This attempt has already ended."));
+        }
 
         if (attempt.CurrentQuestion is null)
+        {
             return RequestResponse<ResumeAttemptDto>.Fail(
                 Error.Conflict("Attempt.InvalidPosition", "Current question could not be found for this attempt."));
+        }
 
         var utcNow = DateTime.UtcNow;
         var startUtc = DateTime.SpecifyKind(attempt.StartTime, DateTimeKind.Utc);

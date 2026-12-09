@@ -4,4 +4,4 @@ using MediatR;
 
 namespace exam_system.Features.Quizzes.StudentGetQuizDetail.Queries;
 
-public sealed record StudentGetQuizDetailQuery(Guid QuizId) : IRequest<RequestResponse<StudentQuizDetailDto>>;
+public sealed record StudentGetQuizDetailQuery(Guid QuizId, Guid StudentId) : IRequest<RequestResponse<StudentQuizDetailDto>>;

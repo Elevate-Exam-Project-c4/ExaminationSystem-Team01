@@ -1,5 +1,5 @@
 using exam_system.Common.Constants;
-using exam_system.Features.Attempts.StartAttempt.Commands;
+using exam_system.Features.Attempts.StartAttempt.Orchestrators;
 using exam_system.Features.Attempts.StartAttempt.ViewModels;
 using exam_system.Features.Shared.Results;
 using MediatR;
@@ -25,7 +25,7 @@ public sealed class StartAttemptController : ControllerBase
         [FromRoute] Guid quizId,
         CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new StartAttemptCommand(quizId), cancellationToken);
+        var result = await _mediator.Send(new StartAttemptOrchestratorCommand(quizId), cancellationToken);
 
         if (!result.Success)
         {

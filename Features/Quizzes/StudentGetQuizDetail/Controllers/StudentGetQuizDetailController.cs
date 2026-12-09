@@ -1,5 +1,5 @@
 using exam_system.Common.Constants;
-using exam_system.Features.Quizzes.StudentGetQuizDetail.Queries;
+using exam_system.Features.Quizzes.StudentGetQuizDetail.Orchestrators;
 using exam_system.Features.Quizzes.StudentGetQuizDetail.ViewModels;
 using exam_system.Features.Shared.Results;
 using MediatR;
@@ -25,7 +25,7 @@ public sealed class StudentGetQuizDetailController : ControllerBase
         [FromRoute] Guid quizId,
         CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new StudentGetQuizDetailQuery(quizId), cancellationToken);
+        var result = await _mediator.Send(new StudentGetQuizDetailOrchestratorQuery(quizId), cancellationToken);
         var response = ResultMapper.Map(
             result,
             StudentQuizDetailViewModel.FromDto,

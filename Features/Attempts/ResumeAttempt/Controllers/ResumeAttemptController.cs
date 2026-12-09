@@ -1,5 +1,5 @@
 using exam_system.Common.Constants;
-using exam_system.Features.Attempts.ResumeAttempt.Queries;
+using exam_system.Features.Attempts.ResumeAttempt.Orchestrators;
 using exam_system.Features.Attempts.ResumeAttempt.ViewModels;
 using exam_system.Features.Shared.Results;
 using MediatR;
@@ -25,7 +25,7 @@ public sealed class ResumeAttemptController : ControllerBase
         [FromRoute] Guid attemptId,
         CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new ResumeAttemptQuery(attemptId), cancellationToken);
+        var result = await _mediator.Send(new ResumeAttemptOrchestratorQuery(attemptId), cancellationToken);
         var response = ResultMapper.Map(
             result,
             ResumeAttemptViewModel.FromDto,
