@@ -1,5 +1,4 @@
 using exam_system.Common.Interfaces;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using exam_system.Features.Attempts.Shared;
 using exam_system.Features.Attempts.Shared.Queries;
 using exam_system.Features.Attempts.StartAttempt.Commands;
@@ -35,8 +34,8 @@ public sealed class StartAttemptOrchestratorHandler
 
         var studentId = studentResult.Data;
 
-        // Resolve expired attempts first so active-attempt and remaining-tries checks are accurate.
-        await _mediator.Send(new FinalizeStudentExpiredAttemptsCommand(studentId), cancellationToken);
+        // TODO(EXAM-21): Call the shared finalization action to resolve any expired attempts for this
+        // student before checking active-attempt and remaining-tries eligibility.
 
         var quizResult = await _mediator.Send(new GetPublishedQuizForStartQuery(request.QuizId), cancellationToken);
         if (!quizResult.Success)
@@ -64,6 +63,8 @@ public sealed class StartAttemptOrchestratorHandler
         {
             if (activeAttemptResult.Data.QuizId == request.QuizId)
             {
+                // TODO(EXAM-33): Existing unexpired attempt is returned with IsNewAttempt = false
+                // so the client continues it via the Resume Attempt endpoint (EXAM-33).
                 return RequestResponse<StartAttemptResultDto>.OK(
                     new StartAttemptResultDto(activeAttemptResult.Data.Id, IsNewAttempt: false));
             }
@@ -96,9 +97,7 @@ public sealed class StartAttemptOrchestratorHandler
         var created = createdResult.Data;
         if (created.IsNewAttempt)
         {
-            await _mediator.Send(
-                new ScheduleAttemptAutoSubmissionCommand(created.AttemptId, created.DeadlineUtc),
-                cancellationToken);
+            // TODO(EXAM-21): Arrange one automatic submission for created.AttemptId at created.DeadlineUtc.
         }
 
         return RequestResponse<StartAttemptResultDto>.OK(

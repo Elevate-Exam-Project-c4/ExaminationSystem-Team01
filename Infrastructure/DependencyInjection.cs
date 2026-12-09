@@ -1,6 +1,4 @@
 ﻿using exam_system.Common.Interfaces;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
 using exam_system.Infrastructure.Email;
 using exam_system.Infrastructure.Security;
 using Microsoft.Extensions.Options;
@@ -23,11 +21,6 @@ namespace exam_system.Infrastructure
                 .ValidateOnStart();
             services.AddSingleton<IOtpService, MemoryCacheOtpService>();
             services.AddTransient<IEmailSender, SmtpEmailSender>();
-
-            services.AddScoped<IAttemptFinalizationService, AttemptFinalizationService>();
-            services.AddSingleton<AttemptAutoSubmissionScheduler>();
-            services.AddSingleton<IAttemptAutoSubmissionScheduler>(sp => sp.GetRequiredService<AttemptAutoSubmissionScheduler>());
-            services.AddHostedService(sp => sp.GetRequiredService<AttemptAutoSubmissionScheduler>());
 
             return services;
         }
