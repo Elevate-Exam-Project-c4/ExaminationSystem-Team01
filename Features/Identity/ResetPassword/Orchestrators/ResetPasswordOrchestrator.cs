@@ -1,44 +1,32 @@
-﻿using RefreshTokenEntity = exam_system.Domain.Entities.Identity.RefreshToken;
-using exam_system.Common.Interfaces;
-using exam_system.Domain.Entities.Identity;
+﻿using exam_system.Common.Interfaces;
 using exam_system.Domain.Enums;
+using exam_system.Features.Identity.ChangeUserPassword.Commands;
 using exam_system.Features.Identity.ClearLockout.Commands;
+using exam_system.Features.Identity.GetUserById.Queries;
 using exam_system.Features.Identity.ResetPassword.Commands;
-using exam_system.Features.Identity.Shared;
+using exam_system.Features.Identity.RevokeAllRefreshSessions.Commands;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
 
 namespace exam_system.Features.Identity.ResetPassword.Orchestrators
 {
-    public sealed class ResetPasswordOrchestrator : IRequestHandler<ResetPasswordCommand, RequestResponse>
+
+    public class ResetPasswordOrchestrator : IRequestHandler<ResetPasswordCommand, RequestResponse>
     {
         private readonly IMediator _mediator;
         private readonly IPasswordResetTokenService _resetTokens;
-        private readonly IGenericRepository<RefreshTokenEntity> _refreshTokens;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly UserManager<ApplicationUser> _userManager;
 
-        public ResetPasswordOrchestrator(
-            IMediator mediator,
-            IPasswordResetTokenService resetTokens,
-            IGenericRepository<RefreshTokenEntity> refreshTokens,
-            IUnitOfWork unitOfWork,
-            UserManager<ApplicationUser> userManager)
+        public ResetPasswordOrchestrator(IMediator mediator, IPasswordResetTokenService resetTokens, IUnitOfWork unitOfWork)
         {
             _mediator = mediator;
             _resetTokens = resetTokens;
-            _refreshTokens = refreshTokens;
             _unitOfWork = unitOfWork;
-            _userManager = userManager;
         }
 
-   
-        private static RequestResponse InvalidToken() =>
-            RequestResponse.Fail(
-                Error.Validation(
-                    "Reset.InvalidToken",
+        private static RequestResponse InvalidToken() => RequestResponse.Fail(
+                Error.Validation(  "Reset.InvalidToken",
                     "This reset token is invalid or has expired. Start again.",
                     "resetToken"));
 
@@ -49,53 +37,48 @@ namespace exam_system.Features.Identity.ResetPassword.Orchestrators
             if (userId is not { } id)
                 return InvalidToken();
 
-            var user = await _userManager.FindByIdAsync(id.ToString());
+            var user = await _mediator.Send(new GetUserByIdQuery(id), cancellationToken);
 
-            if (user is null || user.Status != AccountStatus.Active || !user.EmailConfirmed)
+            if (!user.Success || user.Data.Status != AccountStatus.Active || !user.Data.EmailConfirmed)
                 return InvalidToken();
 
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
             try
             {
-                var unlocked = await _mediator.Send(new ClearLockoutCommand(user.Id), cancellationToken);
+
+                var unlocked = await _mediator.Send(new ClearLockoutCommand(id), cancellationToken);
 
                 if (!unlocked.Success)
                 {
-                    await _unitOfWork.RollbackAsync(cancellationToken);
-                    return RequestResponse.Fail(unlocked.Errors.ToArray());
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return unlocked;
                 }
 
-                var removed = await _userManager.RemovePasswordAsync(user);
+                var changed = await _mediator.Send(
+                    new ChangeUserPasswordCommand(id, request.NewPassword), cancellationToken);
 
-                if (!removed.Succeeded)
+                if (!changed.Success)
                 {
-                    await _unitOfWork.RollbackAsync(cancellationToken);
-                    return RequestResponse.Fail(Error.Unexpected("Reset.PasswordNotChanged", "Could not change the password."));
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return changed;
                 }
 
-                var added = await _userManager.AddPasswordAsync(user, request.NewPassword);
+                var revoked = await _mediator.Send(
+                    new RevokeAllRefreshSessionsCommand(id), cancellationToken);
 
-                if (!added.Succeeded)
+                if (!revoked.Success)
                 {
-                    await _unitOfWork.RollbackAsync(cancellationToken);
-                    return RequestResponse.Fail(
-                        Error.Validation(
-                            "Reset.PasswordRejected",
-                            added.Errors.First().Description,
-                            "newPassword"));
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return revoked;
                 }
 
-                await RefreshSessionRevocation.RevokeAllAsync(
-                    _refreshTokens, user.Id, DateTime.UtcNow, cancellationToken);
-
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitAsync(cancellationToken);
             }
             catch
             {
                 if (_unitOfWork.HasActiveTransaction)
-                    await _unitOfWork.RollbackAsync(cancellationToken);
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
 
                 throw;
             }
