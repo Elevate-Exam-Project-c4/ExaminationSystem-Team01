@@ -20,10 +20,7 @@ public sealed class GetPublishedQuizForStartQueryHandler : IRequestHandler<GetPu
 
     public async Task<RequestResponse<PublishedQuizForStartDto>> Handle(GetPublishedQuizForStartQuery request, CancellationToken cancellationToken)
     {
-        var quiz = await _quizRepository.GetAllAsNoTracking()
-            .Where(q => q.Id == request.QuizId
-                        && q.Status == QuizStatus.Published
-                        && !q.Diploma.IsDeleted)
+        var quiz = await _quizRepository.GetAllAsNoTracking().Where(q => q.Id == request.QuizId && q.Status == QuizStatus.Published && !q.Diploma.IsDeleted)
             .Select(q => new PublishedQuizForStartDto(
                 q.Id,
                 q.DiplomaId,
@@ -36,10 +33,7 @@ public sealed class GetPublishedQuizForStartQueryHandler : IRequestHandler<GetPu
             .FirstOrDefaultAsync(cancellationToken);
 
         if (quiz is null)
-        {
-            return RequestResponse<PublishedQuizForStartDto>.Fail(
-                Error.NotFound("Quiz.NotFound", $"Quiz with id '{request.QuizId}' was not found."));
-        }
+            return RequestResponse<PublishedQuizForStartDto>.Fail(Error.NotFound("Quiz.NotFound", $"Quiz with id '{request.QuizId}' was not found."));
 
         return RequestResponse<PublishedQuizForStartDto>.OK(quiz);
     }

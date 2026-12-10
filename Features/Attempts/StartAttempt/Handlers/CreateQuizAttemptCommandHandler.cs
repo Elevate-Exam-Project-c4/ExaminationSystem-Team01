@@ -10,23 +10,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
 
-public sealed class CreateQuizAttemptCommandHandler
-    : IRequestHandler<CreateQuizAttemptCommand, RequestResponse<CreatedAttemptDto>>
+public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizAttemptCommand, RequestResponse<CreatedAttemptDto>>
 {
     private readonly IGenericRepository<QuizAttempt> _attemptRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CreateQuizAttemptCommandHandler(
-        IGenericRepository<QuizAttempt> attemptRepository,
-        IUnitOfWork unitOfWork)
+    public CreateQuizAttemptCommandHandler(IGenericRepository<QuizAttempt> attemptRepository, IUnitOfWork unitOfWork)
     {
         _attemptRepository = attemptRepository;
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<RequestResponse<CreatedAttemptDto>> Handle(
-        CreateQuizAttemptCommand request,
-        CancellationToken cancellationToken)
+    public async Task<RequestResponse<CreatedAttemptDto>> Handle(CreateQuizAttemptCommand request, CancellationToken cancellationToken)
     {
         var maxAttemptNumber = await _attemptRepository.GetAllAsNoTracking()
             .Where(a => a.StudentId == request.StudentId && a.QuizId == request.Quiz.Id)
@@ -36,13 +31,7 @@ public sealed class CreateQuizAttemptCommandHandler
         var startTime = DateTime.UtcNow;
         var deadline = startTime.AddMinutes(request.Quiz.DurationMinutes);
 
-        var attempt = BuildAttemptSnapshot(
-            request.StudentId,
-            request.Quiz,
-            request.Questions,
-            maxAttemptNumber + 1,
-            startTime,
-            deadline);
+        var attempt = BuildAttemptSnapshot(request.StudentId, request.Quiz, request.Questions, maxAttemptNumber + 1, startTime, deadline);
 
         _attemptRepository.Add(attempt);
 
@@ -71,13 +60,8 @@ public sealed class CreateQuizAttemptCommandHandler
             new CreatedAttemptDto(attempt.Id, attempt.Deadline, IsNewAttempt: true));
     }
 
-    private static QuizAttempt BuildAttemptSnapshot(
-        Guid studentId,
-        PublishedQuizForStartDto quiz,
-        IReadOnlyList<QuizQuestionSnapshotSourceDto> questions,
-        int attemptNumber,
-        DateTime startTime,
-        DateTime deadline)
+    private static QuizAttempt BuildAttemptSnapshot(Guid studentId, PublishedQuizForStartDto quiz, IReadOnlyList<QuizQuestionSnapshotSourceDto> questions,
+        int attemptNumber, DateTime startTime, DateTime deadline)
     {
         var attempt = new QuizAttempt
         {

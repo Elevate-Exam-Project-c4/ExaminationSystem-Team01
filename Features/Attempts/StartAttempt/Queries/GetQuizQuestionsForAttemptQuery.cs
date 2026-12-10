@@ -4,5 +4,4 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.StartAttempt.Queries;
 
-public sealed record GetQuizQuestionsForAttemptQuery(Guid QuizId)
-    : IRequest<RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>>;
+public sealed record GetQuizQuestionsForAttemptQuery(Guid QuizId) : IRequest<RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>>;

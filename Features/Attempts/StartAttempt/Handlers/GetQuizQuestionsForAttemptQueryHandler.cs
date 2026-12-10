@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
 
-public sealed class GetQuizQuestionsForAttemptQueryHandler
-    : IRequestHandler<GetQuizQuestionsForAttemptQuery, RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>>
+public sealed class GetQuizQuestionsForAttemptQueryHandler : IRequestHandler<GetQuizQuestionsForAttemptQuery, RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>>
 {
     private readonly IGenericRepository<QuizQuestion> _quizQuestionRepository;
 
@@ -18,9 +17,7 @@ public sealed class GetQuizQuestionsForAttemptQueryHandler
         _quizQuestionRepository = quizQuestionRepository;
     }
 
-    public async Task<RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>> Handle(
-        GetQuizQuestionsForAttemptQuery request,
-        CancellationToken cancellationToken)
+    public async Task<RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>> Handle(GetQuizQuestionsForAttemptQuery request, CancellationToken cancellationToken)
     {
         var questions = await _quizQuestionRepository.GetAllAsNoTracking()
             .Where(qq => qq.QuizId == request.QuizId)
@@ -37,10 +34,7 @@ public sealed class GetQuizQuestionsForAttemptQueryHandler
             .ToListAsync(cancellationToken);
 
         if (questions.Count == 0)
-        {
-            return RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>.Fail(
-                Error.Conflict("Quiz.NoQuestions", "This quiz has no questions configured."));
-        }
+            return RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>.Fail(Error.Conflict("Quiz.NoQuestions", "This quiz has no questions configured."));
 
         return RequestResponse<IReadOnlyList<QuizQuestionSnapshotSourceDto>>.OK(questions);
     }

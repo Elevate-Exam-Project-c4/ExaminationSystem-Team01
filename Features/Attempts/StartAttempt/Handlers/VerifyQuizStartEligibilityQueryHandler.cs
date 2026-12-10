@@ -24,30 +24,20 @@ public sealed class VerifyQuizStartEligibilityQueryHandler : IRequestHandler<Ver
         var endUtc = DateTime.SpecifyKind(request.EndDate, DateTimeKind.Utc);
 
         if (utcNow < startUtc)
-        {
-            return RequestResponse.Fail(
-                Error.Conflict("Quiz.NotStarted", "This quiz is not open yet."));
-        }
+            return RequestResponse.Fail(Error.Conflict("Quiz.NotStarted", "This quiz is not open yet."));
 
         if (utcNow >= endUtc)
-        {
-            return RequestResponse.Fail(
-                Error.Conflict("Quiz.EntryClosed", "The entry window for this quiz has closed."));
-        }
+            return RequestResponse.Fail(Error.Conflict("Quiz.EntryClosed", "The entry window for this quiz has closed."));
 
         if (request.MaxAttempts.HasValue)
         {
             var finalizedCount = await _attemptRepository.GetAllAsNoTracking()
                 .CountAsync(a => a.StudentId == request.StudentId
                                  && a.QuizId == request.QuizId
-                                 && (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut),
-                    cancellationToken);
+                                 && (a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut), cancellationToken);
 
             if (finalizedCount >= request.MaxAttempts.Value)
-            {
-                return RequestResponse.Fail(
-                    Error.Conflict("Quiz.MaxAttemptsReached", "You have reached the maximum number of attempts for this quiz."));
-            }
+                return RequestResponse.Fail(Error.Conflict("Quiz.MaxAttemptsReached", "You have reached the maximum number of attempts for this quiz."));
         }
 
         return RequestResponse.OK();

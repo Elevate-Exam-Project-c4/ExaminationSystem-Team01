@@ -21,9 +21,7 @@ public sealed class StartAttemptController : ControllerBase
     }
 
     [HttpPost("start")]
-    public async Task<ActionResult<EndPointResponse<StartAttemptResponseViewModel>>> StartAttempt(
-        [FromRoute] Guid quizId,
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<EndPointResponse<StartAttemptResponseViewModel>>> StartAttempt([FromRoute] Guid quizId, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new StartAttemptOrchestratorCommand(quizId), cancellationToken);
 
