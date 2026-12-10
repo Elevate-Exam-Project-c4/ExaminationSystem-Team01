@@ -19,6 +19,14 @@ namespace exam_system.Features.Quizzes.AdminDeleteQuiz.Handlers
         }
         public async Task<RequestResponse> Handle(DeleteQuizOrchestrator request, CancellationToken cancellationToken)
         {
+            if (request.id == Guid.Empty)
+            {
+                return RequestResponse.Fail(
+                    Error.Validation(
+                        "Quiz.InvalidId",
+                        "A valid quiz identifier is required.",
+                        "quizId"));
+            }
 
             var quizResult = await _mediator.Send(new GetQuizDetailQuery(request.id));
 
