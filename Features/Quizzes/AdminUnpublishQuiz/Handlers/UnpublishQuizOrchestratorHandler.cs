@@ -1,5 +1,7 @@
+using exam_system.Domain.Enums;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Commands;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.DTOs;
+using exam_system.Features.Quizzes.AdminUnpublishQuiz.Enums;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Orchestrators;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Queries;
 using exam_system.Features.Shared.Results;
@@ -31,6 +33,8 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
+        bool alreadyDraft;
+
         try
         {
             // Persist the Draft transition first so SQL Server holds a row lock on the quiz before checking attempts.
@@ -41,27 +45,29 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
                 return RequestResponse<UnpublishQuizResultDto>.Fail([.. unpublishResult.Errors]);
             }
 
-            if (unpublishResult.Data.AlreadyDraft)
+            alreadyDraft = unpublishResult.Data == QuizUnpublishOutcome.AlreadyDraft;
+
+            if (alreadyDraft)
             {
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse<UnpublishQuizResultDto>.OK(unpublishResult.Data);
             }
-
-            var activeAttemptsResult = await _mediator.Send(new HasActiveQuizAttemptsQuery(request.QuizId), cancellationToken);
-            if (!activeAttemptsResult.Success)
+            else
             {
-                await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse<UnpublishQuizResultDto>.Fail([.. activeAttemptsResult.Errors]);
-            }
+                var activeAttemptsResult = await _mediator.Send(new HasActiveQuizAttemptsQuery(request.QuizId), cancellationToken);
+                if (!activeAttemptsResult.Success)
+                {
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return RequestResponse<UnpublishQuizResultDto>.Fail([.. activeAttemptsResult.Errors]);
+                }
 
-            if (activeAttemptsResult.Data)
-            {
-                await _unitOfWork.RollbackAsync(CancellationToken.None);
-                return RequestResponse<UnpublishQuizResultDto>.Fail(Error.Conflict("Quiz.ActiveAttempts", "Cannot unpublish quiz while one or more students have an in-progress attempt."));
-            }
+                if (activeAttemptsResult.Data)
+                {
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return RequestResponse<UnpublishQuizResultDto>.Fail(Error.Conflict("Quiz.ActiveAttempts", "Cannot unpublish quiz while one or more students have an in-progress attempt."));
+                }
 
-            await _unitOfWork.CommitAsync(cancellationToken);
-            return RequestResponse<UnpublishQuizResultDto>.OK(unpublishResult.Data);
+                await _unitOfWork.CommitAsync(cancellationToken);
+            }
         }
         catch
         {
@@ -72,5 +78,11 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
 
             throw;
         }
+
+        return RequestResponse<UnpublishQuizResultDto>.OK(new UnpublishQuizResultDto(
+            QuizId: request.QuizId,
+            Status: QuizStatus.Draft,
+            PublishedAt: null,
+            AlreadyDraft: alreadyDraft));
     }
 }
