@@ -12,12 +12,12 @@ namespace exam_system.Features.Choices.configureQuestionChoice
 {
     public class configureQuestionChoiceHandler : IRequestHandler<configureQuestionChoiceOrchestrator, RequestResponse>
     {
-        private readonly IUnitOfWork _unitOfWork;
+       
         private readonly IMediator _mediator;
 
-        public configureQuestionChoiceHandler(IUnitOfWork unitOfWork, IMediator mediator)
+        public configureQuestionChoiceHandler(IMediator mediator)
         {
-            _unitOfWork = unitOfWork;
+      
             _mediator = mediator;
         }
         public async Task<RequestResponse> Handle(configureQuestionChoiceOrchestrator request, CancellationToken cancellationToken)

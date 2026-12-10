@@ -1,4 +1,5 @@
-﻿using exam_system.Features.Choices.AdminCreateChoice;
+﻿using exam_system.Common.Constants;
+using exam_system.Features.Choices.AdminCreateChoice;
 using exam_system.Features.Choices.DeleteChoice;
 using exam_system.Features.Choices.GetChoiceById;
 using exam_system.Features.Choices.GetChoices;
@@ -6,6 +7,7 @@ using exam_system.Features.Choices.UpdateChoice;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +15,7 @@ namespace exam_system.Controllers
 {
     [Route("api/Choice")]
     [ApiController]
+    [Authorize(Roles = AppRoles.Admin)]
     public class ChoiceController : ControllerBase
     {
         private readonly IMediator _mediator;

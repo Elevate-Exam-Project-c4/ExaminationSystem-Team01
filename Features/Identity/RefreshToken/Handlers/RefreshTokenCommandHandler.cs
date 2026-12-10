@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Identity.RefreshToken.Handlers
 {
-    public  class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, RequestResponse<IssuedTokensDto>>
+    public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, RequestResponse<IssuedTokensDto>>
     {
         private readonly IGenericRepository<RefreshTokenEntity> _refreshTokens;
         private readonly IUnitOfWork _unitOfWork;
@@ -49,7 +49,12 @@ namespace exam_system.Features.Identity.RefreshToken.Handlers
             //  every active session for this user is killed
             if (stored.RevokedAt is not null)
             {
-                await RevokeAllAsync(stored.UserId, now, cancellationToken);
+                var revoked = await RefreshSessionRevocation.RevokeAllAsync(
+                    _refreshTokens, stored.UserId, now, cancellationToken);
+
+                if (revoked > 0)
+                    await _unitOfWork.SaveChangesAsync(cancellationToken);
+
                 return InvalidToken();
             }
 
@@ -91,21 +96,6 @@ namespace exam_system.Features.Identity.RefreshToken.Handlers
 
                 throw;
             }
-        }
-
-        private async Task RevokeAllAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
-        {
-            var active = await _refreshTokens.GetAll()
-                .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now)
-                .ToListAsync(cancellationToken);
-
-            if (active.Count == 0)
-                return;
-
-            foreach (var token in active)
-                token.RevokedAt = now;
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

@@ -1,12 +1,12 @@
-﻿using exam_system.Features.Diplomas.EnrollDiploma.Commands;
-using exam_system.Features.Diplomas.EnrollDiploma.Orchestrators;
+﻿using exam_system.Features.Diplomas.EnrollDiploma.Orchestrators;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Features.Diplomas.EnrollDiploma.Controllers
 {
-    // Student-only. TODO(EXAM-8): add [Authorize(Roles = "Student")] once authentication is merged.
+    [Authorize(Roles = "Student")]
     [ApiController]
     [Route("api/diplomas")]
     public class EnrollInDiplomaController : ControllerBase
