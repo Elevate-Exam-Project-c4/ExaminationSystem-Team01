@@ -1,5 +1,4 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
-using exam_system.Domain.Interfaces.QuestionInterfaces;
 using exam_system.Features.Questions.UpdateQuestions.Commands;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
@@ -31,9 +30,14 @@ namespace exam_system.Features.Questions.UpdateQuestions.Handlers
             {
                 return RequestResponse<Guid>.Fail(QuestionErrors.BodyRequired);
             }
-            
+            if (!Enum.IsDefined(request.Status))
+            {
+                return RequestResponse<Guid>.Fail(
+                    QuestionErrors.InvalidStatus);
+            }
             question.Text = request.Text;
             question.Explanation = request.Explanation;
+            question.Status = request.Status;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<Guid>.OK(question.Id);
         }

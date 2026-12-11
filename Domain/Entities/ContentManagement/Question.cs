@@ -1,5 +1,6 @@
 ﻿using exam_system.Domain.Common;
 using exam_system.Domain.Entities.Examination_Assessment;
+using exam_system.Domain.Enums;
 
 namespace exam_system.Domain.Entities.ContentManagement
 {
@@ -7,6 +8,7 @@ namespace exam_system.Domain.Entities.ContentManagement
     {
         public string Text { get; set; } = string.Empty;
         public string? Explanation { get; set; }
+        public QuestionStatus Status { get; set; }
 
         public ICollection<QuestionChoice> QuestionChoices { get; set; }= [];
 

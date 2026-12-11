@@ -271,6 +271,9 @@ namespace exam_system.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -470,7 +473,9 @@ namespace exam_system.Migrations
                         .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("QuizId", "QuestionId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_QuizQuestions_ActiveQuizQuestion")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("QuizQuestions", null, t =>
                         {
