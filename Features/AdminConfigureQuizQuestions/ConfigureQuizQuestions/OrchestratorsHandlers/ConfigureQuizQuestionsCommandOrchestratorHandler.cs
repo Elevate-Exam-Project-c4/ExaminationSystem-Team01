@@ -19,12 +19,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
 {
     public class ConfigureQuizQuestionsCommandOrchestratorHandler : IRequestHandler<ConfigureQuizQuestionsCommandOrchestrator, RequestResponse<bool>>
     {
-        private readonly IGenericRepository<QuizQuestion> _repository;
         private readonly IMediator _mediator;
         private readonly IUnitOfWork _unitOfWork;
-        public ConfigureQuizQuestionsCommandOrchestratorHandler(IGenericRepository<QuizQuestion> repository , IMediator mediator, IUnitOfWork unitOfWork)
+        public ConfigureQuizQuestionsCommandOrchestratorHandler(IMediator mediator, IUnitOfWork unitOfWork)
         {
-            _repository = repository;
             _mediator = mediator;
             _unitOfWork = unitOfWork;
         }
