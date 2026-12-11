@@ -1,17 +1,17 @@
-﻿
+﻿using exam_system.Common.Constants;
 using exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Orchestrators;
-using exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Orchestrators;
-using exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.Orchestrators;
-using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Orchestrators;
 using exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.ViewModels;
+using exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Orchestrators;
+using exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestions.Orchestrators;
+using exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.Orchestrators;
 using exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQuiz.ViewModels;
+using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Orchestrators;
 using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.ViewModels;
 using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using MediatR;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using exam_system.Common.Constants;
+using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Controllers;
 
@@ -95,8 +95,7 @@ public class QuizQuestionController : ControllerBase
     {
         var orchestrator = new ReOrderQuizQuestionsOrchestrator(
             viewModel.QuizId,
-            viewModel.QuestionIds,
-            viewModel.PaginationRequest);
+            viewModel.QuestionIds);
 
         var result = await _mediator.Send(orchestrator,cancellationToken);
 
@@ -106,5 +105,29 @@ public class QuizQuestionController : ControllerBase
             successMessage: "Quiz questions reordered successfully");
 
         return StatusCode(response.StatusCode, response);
+    }
+    // Configure Quiz Questions
+    [HttpPut("{quizId:guid}/questions")]
+    public async Task<IActionResult> ConfigureQuizQuestions(
+            Guid quizId,
+            [FromBody] List<Guid> questionIds,
+            CancellationToken cancellationToken)
+    {
+        var command = new ConfigureQuizQuestionsCommandOrchestrator(
+            quizId,
+            questionIds
+        );
+
+        var result = await _mediator.Send(
+            command,
+            cancellationToken
+        );
+
+        if (!result.Success)
+        {
+            return BadRequest(result.Errors);
+        }
+
+        return Ok(result.Data);
     }
 }

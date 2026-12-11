@@ -9,7 +9,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Handlers
 {
-    public class ReOrderQuizQuestionsCommandHandler : IRequestHandler<ReOrderQuizQuestionsCommand, RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>>
+    public class ReOrderQuizQuestionsCommandHandler : IRequestHandler<ReOrderQuizQuestionsCommand, RequestResponse<bool>>
     {
         private readonly IGenericRepository<QuizQuestion> _quizQuestionRepository;
         private readonly IUnitOfWork _unitOfWork;
@@ -18,22 +18,18 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
             _quizQuestionRepository = quizQuestionRepository;
             _unitOfWork = unitOfWork;
         }
-        /*
-         * AFTER A DISSCUSSION WITH THE TEAM
-         I WILL IMPLEMENT A TRANSACTION HERE BECAUSE I USED SAVECHANGES TWICE BASED ON THE CURRENT ALGORITHM
-         */
-        public async Task<RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>> Handle(ReOrderQuizQuestionsCommand request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<bool>> Handle(ReOrderQuizQuestionsCommand request, CancellationToken cancellationToken)
         {
             var quizQuestions = await _quizQuestionRepository.GetAll()
                 .Where(qq => qq.QuizId == request.quizId)
                 .ToListAsync(cancellationToken);
 
-            //check if the questionIDs list is empty
-            if(request.questionIds == null || request.questionIds.Count == 0)
+            //check if the questionIDs list is null
+            if(request.questionIds == null)
             {
-                return RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>.Fail(QuizQuestionErrors.InvalidQuestions);
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
-
+            
             //Calculate temporary offset
             var offset = Math.Max(quizQuestions.Max(qq => qq.OrderIndex), request.questionIds.Count) + 1;
 
@@ -61,32 +57,9 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            //var finalOrderedQuestions = quizQuestions
-            //    .OrderBy(qq => qq.OrderIndex)
-            //    .Select(qq => new ReOrderedQuizQuestionDTO
-            //    {
-            //        QuizId = qq.QuizId,
-            //        QuestionId = qq.QuestionId,
-            //        OrderIndex = qq.OrderIndex
-            //    })
-            //    .AsQueryable();
-            //var paginatedResult = await finalOrderedQuestions
-            //    .ToPagedResultAsync(request.paginationRequest, cancellationToken);
-
-            var pagedResult = await _quizQuestionRepository.GetAllAsNoTracking()
-                .Where(qq => qq.QuizId == request.quizId)
-                .OrderBy(qq => qq.OrderIndex)
-                .Select(qq => new ReOrderedQuizQuestionDTO
-                {
-                    QuizId = qq.QuizId,
-                    QuestionId = qq.QuestionId,
-                    OrderIndex = qq.OrderIndex
-                })
-                .ToPagedResultAsync(request.paginationRequest, cancellationToken);
-
-
-            return RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>.OK(pagedResult);
+            await _unitOfWork.CommitAsync(cancellationToken);
+            
+            return RequestResponse<bool>.OK(true);
         }
     }
 }

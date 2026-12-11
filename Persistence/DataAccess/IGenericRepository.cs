@@ -13,6 +13,7 @@ public interface IGenericRepository<T> where T : BaseEntity
     Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     void Add(T entity);
+    void AddRange(IEnumerable<T> entities);
 
     /// <summary>
     /// Marks EVERY property modified. Prefer editing a tracked entity, or SaveInclude for a partial update.
@@ -27,4 +28,5 @@ public interface IGenericRepository<T> where T : BaseEntity
 
     /// <summary>Soft delete. The interceptor converts it; no physical delete ever reaches the database.</summary>
     void Delete(T entity);
+    void DeleteRange(IEnumerable<T> entities);
 }

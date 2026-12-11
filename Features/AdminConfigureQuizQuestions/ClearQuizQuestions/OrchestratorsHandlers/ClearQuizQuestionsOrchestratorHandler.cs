@@ -23,16 +23,20 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Or
             var Quiz = await _mediator.Send(new GetQuizDetailQuery(request.quizId), cancellationToken);
             if (!Quiz.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(Quiz.Errors.ToArray());
             }
 
             // check if the quiz is locked
             var quiz = await _mediator.Send(new IsQuizLockedQuery(request.quizId), cancellationToken);
             if (!quiz.Success)
             {
+                return RequestResponse<bool>.Fail(quiz.Errors.ToArray());
+            }
+            if (quiz.Data)
+            {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
-            
+
             return await _mediator.Send(new ClearQuizQuestionsCommand(request.quizId), cancellationToken);
         }
     }

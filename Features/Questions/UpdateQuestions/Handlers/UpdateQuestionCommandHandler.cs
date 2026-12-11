@@ -30,7 +30,11 @@ namespace exam_system.Features.Questions.UpdateQuestions.Handlers
             {
                 return RequestResponse<Guid>.Fail(QuestionErrors.BodyRequired);
             }
-            
+            if (!Enum.IsDefined(request.Status))
+            {
+                return RequestResponse<Guid>.Fail(
+                    QuestionErrors.InvalidStatus);
+            }
             question.Text = request.Text;
             question.Explanation = request.Explanation;
             question.Status = request.Status;

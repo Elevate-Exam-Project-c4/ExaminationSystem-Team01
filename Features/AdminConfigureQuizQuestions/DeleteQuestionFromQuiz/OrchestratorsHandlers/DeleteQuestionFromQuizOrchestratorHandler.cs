@@ -26,18 +26,22 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
             var quiz = await _mediator.Send(new GetQuizDetailQuery(request.QuizId), cancellationToken);
             if(!quiz.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail();
             }
 
             // check if the question exists
             var question = await _mediator.Send(new GetQuestionByIdQuery(request.QuestionId), cancellationToken);
             if (!question.Success)
             {
-                return RequestResponse<bool>.Fail(QuestionErrors.NotFound(request.QuestionId));
+                return RequestResponse<bool>.Fail(question.Errors.ToArray());
             }
             // check if the quiz is locked
             var Quiz = await _mediator.Send(new IsQuizLockedQuery(request.QuizId), cancellationToken);
             if (!Quiz.Success)
+            {
+                return RequestResponse<bool>.Fail(Quiz.Errors.ToArray());
+            }
+            if (Quiz.Data)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
@@ -45,7 +49,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
             var quizQuestion = await _mediator.Send(new GetQuizQuestionByIdQuery(request.QuizId, request.QuestionId));
             if(!quizQuestion.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
+                return RequestResponse<bool>.Fail(quizQuestion.Errors.ToArray());
             }
 
             return await _mediator.Send(new DeleteQuestionFromQuizCommand(request.QuestionId, request.QuizId), cancellationToken);

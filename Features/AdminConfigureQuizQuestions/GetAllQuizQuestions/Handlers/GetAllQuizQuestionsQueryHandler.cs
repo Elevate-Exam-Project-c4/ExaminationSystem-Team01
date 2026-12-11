@@ -21,10 +21,11 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.H
         {
             if(request.quizId == Guid.Empty)
             {
-                return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.InvalidQuizId);
             }
             var quizQuestions = await _quizQuestionRepository.GetAll()
                 .Where(qq => qq.QuizId == request.quizId)
+                .OrderBy(qq => qq.OrderIndex)
                 .Select(qq => new GetAllQuizQuestionsDTO
                 {
                     QuestionId = qq.QuestionId,
@@ -33,10 +34,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.H
                 })
                 .ToPagedResultAsync(request.Pagination);
 
-            if(quizQuestions.Items.Count == 0)
-            {
-                return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
-            }
+            //if(quizQuestions.Items.Count == 0)
+            //{
+            //    return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
+            //}
             return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.OK(quizQuestions);
         }
     }

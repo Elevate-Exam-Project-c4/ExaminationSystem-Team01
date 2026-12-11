@@ -18,17 +18,12 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Han
         }
         public async Task<RequestResponse<bool>> Handle(AddQuestionToQuizCommand request, CancellationToken cancellationToken)
         {
-            //if (request.QuestionId == Guid.Empty || request.QuizId == Guid.Empty)
-            //{
-            //    return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
-            //}
-
             //check if the question already exists in the quiz
             var quizQuestion = await _quizQuestionRepository.GetAll()
                 .FirstOrDefaultAsync(q => q.QuizId == request.QuizId && q.QuestionId == request.QuestionId, cancellationToken);
             if (quizQuestion is not null)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
 
 

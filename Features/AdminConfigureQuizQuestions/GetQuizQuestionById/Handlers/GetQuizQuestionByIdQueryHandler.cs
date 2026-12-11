@@ -8,6 +8,7 @@ using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Quic;
 namespace exam_system.Features.AdminConfigureQuizQuestions.GetQuizQuestionById.Handlers
 {
     public class GetQuizQuestionByIdQueryHandler : IRequestHandler<GetQuizQuestionByIdQuery, RequestResponse<GetQuizQuestionsByIdDTO>>
@@ -20,9 +21,16 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.GetQuizQuestionById.H
 
         public async Task<RequestResponse<GetQuizQuestionsByIdDTO>> Handle(GetQuizQuestionByIdQuery request, CancellationToken cancellationToken)
         {
-            if (request.quizId == Guid.Empty || request.questionId == Guid.Empty)
+            if (request.quizId == Guid.Empty)
             {
-                return RequestResponse<GetQuizQuestionsByIdDTO>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
+                return RequestResponse<GetQuizQuestionsByIdDTO>.Fail(
+                    QuizQuestionErrors.InvalidQuizId);
+            }
+
+            if (request.questionId == Guid.Empty)
+            {
+                return RequestResponse<GetQuizQuestionsByIdDTO>.Fail(
+                    QuizQuestionErrors.InvalidQuestionId);
             }
             var quizQuestion = await _quizQuestionRepository.GetAll()
                 .Where(qq => qq.QuizId == request.quizId && qq.QuestionId == request.questionId)

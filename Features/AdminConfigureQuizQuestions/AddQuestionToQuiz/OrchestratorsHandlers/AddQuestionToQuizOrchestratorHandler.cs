@@ -29,17 +29,17 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Orc
             var Quiz = await _mediator.Send(new GetQuizDetailQuery(request.QuizId), cancellationToken);
             if (!Quiz.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(Quiz.Errors.ToArray());
             }
 
             // check if the question exists
             var question = await _mediator.Send(new GetQuestionByIdQuery(request.QuestionId), cancellationToken);
             if(!question.Success)
             {
-                return RequestResponse<bool>.Fail(QuestionErrors.NotFound(request.QuestionId));
+                return RequestResponse<bool>.Fail(question.Errors.ToArray());
             }
             // check if the question is active
-            if (question.Data.Status == QuestionStatus.Inactive || question.Data.Status == QuestionStatus.Draft)
+            if (question.Data.Status == QuestionStatus.Inactive)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.UnReadyQuestion);
             }
@@ -47,6 +47,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Orc
             // check if the quiz is locked
             var quiz = await _mediator.Send(new IsQuizLockedQuery(request.QuizId), cancellationToken);
             if (!quiz.Success)
+            {
+                return RequestResponse<bool>.Fail(quiz.Errors.ToArray());
+            }
+            if (quiz.Data)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
@@ -62,10 +66,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Orc
             var quizQuestions = await _mediator.Send(new GetAllQuizQuestionsQuery(request.QuizId, new PaginationRequest()));
             if(!quizQuestions.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(quizQuestions.Errors.ToArray());
             }
 
-            var quizQuestionsCount = quizQuestions.Data.Items.Count;
+            var quizQuestionsCount = quizQuestions.Data.TotalCount;
             if (request.QuestionOrder < 0 || request.QuestionOrder - quizQuestionsCount > 1)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestionOrder);

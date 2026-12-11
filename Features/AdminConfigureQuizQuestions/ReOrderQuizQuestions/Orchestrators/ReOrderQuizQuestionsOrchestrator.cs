@@ -5,7 +5,7 @@ using MediatR;
 
 namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Orchestrators
 {
-    public record ReOrderQuizQuestionsOrchestrator(Guid quizId , List<Guid> questionIds , PaginationRequest paginationRequest) : IRequest<RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>>
+    public record ReOrderQuizQuestionsOrchestrator(Guid quizId , List<Guid> questionIds) : IRequest<RequestResponse<bool>>
     {
     }
 }

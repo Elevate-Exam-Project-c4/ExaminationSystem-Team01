@@ -5,7 +5,7 @@ using MediatR;
 
 namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Commands
 {
-    public record ReOrderQuizQuestionsCommand(Guid quizId, List<Guid> questionIds, PaginationRequest paginationRequest) : IRequest<RequestResponse<PaginatedResult<ReOrderedQuizQuestionDTO>>>
+    public record ReOrderQuizQuestionsCommand(Guid quizId, List<Guid> questionIds) : IRequest<RequestResponse<bool>>
     {
     }
 }

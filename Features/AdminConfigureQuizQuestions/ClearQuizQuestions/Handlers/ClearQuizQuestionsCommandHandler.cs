@@ -26,7 +26,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ClearQuizQuestions.Ha
 
             if (quizQuestions.Count == 0)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
+                return RequestResponse<bool>.OK(true);
             }
             foreach (var quizQuestion in quizQuestions)
             {

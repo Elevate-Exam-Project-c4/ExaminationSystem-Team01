@@ -12,30 +12,19 @@ namespace exam_system.Features.Questions.IsQuestionLockedService.Handlers
     public class IsQuestionLockedQueryHandler : IRequestHandler<IsQuestionLockedQuery , RequestResponse<bool>>
     {
         private readonly IGenericRepository<QuizQuestion> _quizQuestionrepo;
-        //private readonly IGenericRepository<QuizAttempt> _quizAttemptrepo;
         public IsQuestionLockedQueryHandler(IGenericRepository<QuizQuestion> quizQuestionrepo)
         {
             _quizQuestionrepo = quizQuestionrepo;
-            //_quizAttemptrepo = quizAttemptrepo;
         }
         public async Task<RequestResponse<bool>> Handle(IsQuestionLockedQuery request, CancellationToken cancellationToken)
         {
-            //IQueryable<QuizAttempt> attempts = _quizAttemptrepo.GetAll()
-            //    .IgnoreQueryFilters();
-
-            //var isQuestionLocked = _quizQuestionrepo.GetAll()
-            //    .Where(qq => qq.QuestionId == request.questionId)
-            //    .Any(qq => qq.Quiz.Status == QuizStatus.Published
-            //        || attempts.Any(t => t.QuizId == qq.QuizId));
-
-            //return RequestResponse<bool>.OK(isQuestionLocked);
-            var isQuestionLocked = _quizQuestionrepo.GetAll()
+            var isQuestionLocked = await _quizQuestionrepo.GetAll()
             .IgnoreQueryFilters()
             .Where(qq => qq.QuestionId == request.questionId
               && !qq.IsDeleted
               && !qq.Quiz.IsDeleted)
-            .Any(qq => qq.Quiz.Status == QuizStatus.Published
-                || qq.Quiz.Attempts.Any());
+            .AnyAsync(qq => qq.Quiz.Status == QuizStatus.Published
+                || qq.Quiz.Attempts.Any(), cancellationToken);
 
             return RequestResponse<bool>.OK(isQuestionLocked);
         }

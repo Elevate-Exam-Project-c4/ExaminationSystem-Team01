@@ -28,11 +28,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
             }
-            _quizQuestionRepository.Delete(new QuizQuestion
-            {
-                QuizId = request.QuizId,
-                QuestionId = request.QuestionId
-            });
+            _quizQuestionRepository.Delete(quizQuestion);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);
         }
