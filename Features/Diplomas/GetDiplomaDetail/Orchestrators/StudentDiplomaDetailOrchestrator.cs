@@ -1,4 +1,5 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
+using exam_system.Features.Attempts.GetDashboardAttemptStats.DTOs;
 using exam_system.Features.Attempts.GetStudentActiveAttempt.Query;
 using exam_system.Features.Diplomas.GetDiplomaDetail.DTOs;
 using exam_system.Features.Diplomas.GetDiplomaDetail.Queries;
@@ -22,6 +23,9 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators
 
         public async Task<RequestResponse<DiplomaDetailDto>> Handle(StudentDiplomaDetailOrchestrator request, CancellationToken cancellationToken)
         {
+            if (request.DiplomaId == Guid.Empty)
+                return RequestResponse<DiplomaDetailDto>.Fail(Error.Validation("Diploma.Validation", "DiplomaId cannot be empty"));
+
             // Step 1: finalize overdue attempts BEFORE deriving anything, so availability, remaining attempts
             // and the "another active attempt" check all work from final statuses. This is the shared command
             // from EXAM-135 (the same logic as the recovery job: every in-progress attempt past its Deadline,

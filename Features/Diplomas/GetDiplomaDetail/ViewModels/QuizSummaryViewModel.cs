@@ -1,5 +1,6 @@
 ﻿using exam_system.Domain.Enums;
 using exam_system.Features.Diplomas.GetDiplomaDetail.common;
+using exam_system.Features.Diplomas.GetDiplomaDetail.DTOs;
 
 namespace exam_system.Features.Diplomas.GetDiplomaDetail.ViewModels
 {
@@ -20,7 +21,28 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.ViewModels
         public string? StartBlockReason { get; set; }
         public bool CanResume { get; set; }
         public Guid? ActiveAttemptId { get; set; }  
-
+        public static QuizSummaryViewModel FromDto(QuizSummaryDto dto)
+        {
+            return new QuizSummaryViewModel
+            {
+                Id = dto.Id,
+                Title = dto.Title,
+                Instructions = dto.Instructions,
+                QuestionCount = dto.QuestionCount,
+                StartDate = dto.StartDate,
+                EndDate = dto.EndDate,
+                DurationInMinutes = dto.DurationInMinutes,
+                PassScore = dto.PassScore,
+                BestScore = dto.BestScore,
+                RemainingAttempts = dto.RemainingAttempts,
+                Availability = dto.Availability.ToString(),
+                CanStart = dto.CanStart,
+                StartBlockReason = dto.StartBlockReason.ToString(),
+                CanResume = dto.CanResume,
+                ActiveAttemptId = dto.ActiveAttemptId
+            };
+        }
 
     }
+
 }
