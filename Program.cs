@@ -1,3 +1,5 @@
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery;
 using exam_system.Features.Diplomas.Common;
 using exam_system.Infrastructure;
 using exam_system.Infrastructure.RateLimiting;
@@ -62,6 +64,18 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+
+builder.Services.AddOptions<AttemptFinalizerSettings>()
+    .Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
+    .Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
+        "AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
+    .Validate(o => o.BatchSize is > 0 and <= 1000,
+        "AttemptFinalizer:BatchSize must be between 1 and 1000 attempts per sweep.")
+    .ValidateOnStart();
+
+
+builder.Services.AddHostedService<AttemptDeadlineFinalizerJob>();
 
 var app = builder.Build();
 
