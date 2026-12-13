@@ -75,6 +75,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
             // TODO(EXAM-21): Arrange one automatic submission for created.AttemptId at created.DeadlineUtc.
         }
 
-        return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(created.AttemptId, created.IsNewAttempt));
+        return RequestResponse<StartAttemptResultDto>.OK(
+            new StartAttemptResultDto(created.AttemptId, created.IsNewAttempt));
     }
 }
