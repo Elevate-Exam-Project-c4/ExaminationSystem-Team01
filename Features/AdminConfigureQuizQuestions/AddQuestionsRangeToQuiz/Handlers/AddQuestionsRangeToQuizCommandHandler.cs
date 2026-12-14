@@ -56,7 +56,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionsToQuiz.Ha
             // Add all questions at once
             _quizQuestionRepository.AddRange(newQuizQuestions);
 
-            //await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return RequestResponse<bool>.OK(true);
         }

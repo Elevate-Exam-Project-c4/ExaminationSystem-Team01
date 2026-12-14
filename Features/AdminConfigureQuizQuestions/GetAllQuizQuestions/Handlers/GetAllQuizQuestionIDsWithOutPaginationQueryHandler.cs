@@ -29,10 +29,6 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.H
                     QuestionId = x.QuestionId
                 })
                 .ToListAsync(cancellationToken);
-            //if (quizQuestions.Count == 0)
-            //{
-            //    return RequestResponse<IEnumerable<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
-            //}
 
             return RequestResponse<IEnumerable<GetAllQuizQuestionsWithOutPaginationDTO>>.OK(existingQuestionIds);
             

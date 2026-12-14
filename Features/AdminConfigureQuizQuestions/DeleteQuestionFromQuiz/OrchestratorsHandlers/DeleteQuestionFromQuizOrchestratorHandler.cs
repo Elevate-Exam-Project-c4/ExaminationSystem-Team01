@@ -26,7 +26,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
             var quiz = await _mediator.Send(new GetQuizDetailQuery(request.QuizId), cancellationToken);
             if(!quiz.Success)
             {
-                return RequestResponse<bool>.Fail();
+                return RequestResponse<bool>.Fail(quiz.Errors.ToArray());
             }
 
             // check if the question exists
@@ -46,7 +46,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
 
-            var quizQuestion = await _mediator.Send(new GetQuizQuestionByIdQuery(request.QuizId, request.QuestionId));
+            var quizQuestion = await _mediator.Send(new GetQuizQuestionByIdQuery(request.QuizId, request.QuestionId) , cancellationToken);
             if(!quizQuestion.Success)
             {
                 return RequestResponse<bool>.Fail(quizQuestion.Errors.ToArray());
