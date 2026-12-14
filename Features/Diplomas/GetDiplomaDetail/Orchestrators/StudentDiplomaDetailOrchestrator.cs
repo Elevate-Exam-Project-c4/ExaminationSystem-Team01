@@ -1,6 +1,7 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Features.Attempts.GetDashboardAttemptStats.DTOs;
 using exam_system.Features.Attempts.GetStudentActiveAttempt.Query;
+using exam_system.Features.Attempts.GetStudentUnresolvedAttempt.Queries;
 using exam_system.Features.Diplomas.GetDiplomaDetail.DTOs;
 using exam_system.Features.Diplomas.GetDiplomaDetail.Queries;
 using exam_system.Features.Shared.Results;
@@ -36,7 +37,7 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators
             //     return RequestResponse<DiplomaDetailDto>.Fail([.. finalized.Errors]);
 
             // Step 2: the student's current in-progress attempt, if any (also rejects unauthenticated requests).
-            var active = await _mediator.Send(new GetStudentActiveAttemptQuery(), cancellationToken);
+            var active = await _mediator.Send(new GetStudentUnresolvedAttemptQuery(), cancellationToken);
             if (!active.Success)
                 return RequestResponse<DiplomaDetailDto>.Fail([.. active.Errors]);
 
