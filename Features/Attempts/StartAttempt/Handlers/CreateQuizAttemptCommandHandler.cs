@@ -25,8 +25,9 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
     {
         var maxAttemptNumber = await _attemptRepository.GetAllAsNoTracking()
             .Where(a => a.StudentId == request.StudentId && a.QuizId == request.Quiz.Id)
-            .Select(a => (int?)a.AttemptNumber)
-            .MaxAsync(cancellationToken) ?? 0;
+            .Select(a => a.AttemptNumber)
+            .DefaultIfEmpty(0)
+            .MaxAsync(cancellationToken);
 
         var startTime = DateTime.UtcNow;
         var deadline = startTime.AddMinutes(request.Quiz.DurationMinutes);
@@ -127,5 +128,6 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
     }
 
     private static bool IsUniqueViolation(DbUpdateException ex)
-        => ex.InnerException is SqlException { Number: 2601 or 2627 };
-}
+        => ex.InnerException is SqlException { Number: 2601 //Duplicate key in unique index
+                                                    or 2627 //Violation of UNIQUE constraint or PRIMARY KEY
+        };}
