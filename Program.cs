@@ -65,21 +65,20 @@ builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-
 builder.Services.AddOptions<AttemptFinalizerSettings>()
     .Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
     .Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
         "AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
     .Validate(o => o.BatchSize is > 0 and <= 1000,
         "AttemptFinalizer:BatchSize must be between 1 and 1000 attempts per sweep.")
+    .Validate(o => o.MaxFinalizationAttempts is > 0 and <= 100,
+        "AttemptFinalizer:MaxFinalizationAttempts must be between 1 and 100 tries per attempt.")
     .ValidateOnStart();
-
 
 builder.Services.AddHostedService<AttemptDeadlineFinalizerJob>();
 
 var app = builder.Build();
 
-//seed
 await AppDbContextSeed.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())

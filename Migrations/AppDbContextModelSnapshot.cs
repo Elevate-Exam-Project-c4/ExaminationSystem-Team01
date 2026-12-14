@@ -586,6 +586,58 @@ namespace exam_system.Migrations
                     b.ToTable("AttemptAnswers", (string)null);
                 });
 
+            modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptFinalizationSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AttemptFinalizationSchedules_AttemptId")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("DueAt")
+                        .HasDatabaseName("IX_AttemptFinalizationSchedules_DueAt");
+
+                    b.ToTable("AttemptFinalizationSchedules", (string)null);
+                });
+
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1074,6 +1126,17 @@ namespace exam_system.Migrations
                     b.Navigation("AttemptQuestion");
 
                     b.Navigation("SelectedChoice");
+                });
+
+            modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptFinalizationSchedule", b =>
+                {
+                    b.HasOne("exam_system.Domain.Entities.Examination_Assessment.QuizAttempt", "Attempt")
+                        .WithMany()
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Attempt");
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", b =>

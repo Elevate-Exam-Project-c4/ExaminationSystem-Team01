@@ -7,5 +7,7 @@
         public int SweepIntervalSeconds { get; init; }
 
         public int BatchSize { get; init; }
+
+        public int MaxFinalizationAttempts { get; init; }
     }
 }
