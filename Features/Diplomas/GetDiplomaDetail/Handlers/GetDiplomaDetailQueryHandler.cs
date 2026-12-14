@@ -62,14 +62,19 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Handlers
             if (diploma is null)
                 return RequestResponse<DiplomaDetailDto>.Fail(Error.NotFound("Diploma.NotFound", "Diploma Doesn't exist or is hidden"));
 
+            var active = request.ActiveAttempt;
+            var live = active is not null && active.Deadline > now;
+            var overdue = active is not null && active.Deadline <= now; // in-progress but past deadline, so cannot resume
+
             var quizzes = diploma.Quizzes.Select(q =>
             {
                 var availability = QuizAvailabilityRules.Derive(q.StartDate, q.EndDate, q.ActiveAttemptsCount, now);
                 var remaining = QuizAvailabilityRules.RemainingAttempts(q.MaxAttempts, q.FinalizedAttempts);
-                var resumable = request.ActiveAttempt is not null && request.ActiveAttempt.Deadline > now && request.ActiveAttempt.QuizId == q.Id;
-                var otherActive = request.ActiveAttempt is not null && request.ActiveAttempt.Deadline > now && request.ActiveAttempt.QuizId != q.Id;
+                
+                var resumable = live && active!.QuizId == q.Id;
+                var otherActive = live && active!.QuizId != q.Id;
                 var blockReason = resumable ? null : QuizAvailabilityRules.GetStartBlockReason(availability,
-                    diploma.IsEnrolled, remaining, otherActive);
+                    diploma.IsEnrolled, remaining, otherActive, overdue);
                 return new QuizSummaryDto
                 {
                     Id = q.Id,

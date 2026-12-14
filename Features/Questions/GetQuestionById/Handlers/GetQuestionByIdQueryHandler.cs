@@ -4,7 +4,7 @@ using exam_system.Features.Questions.GetQuestionById.Queries;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
-
+using Microsoft.EntityFrameworkCore;
 namespace exam_system.Features.Questions.GetQuestionById.Handlers
 {
     public class GetQuestionByIdQueryHandler : IRequestHandler<GetQuestionByIdQuery, RequestResponse<GetQuestionByIdDTO>>
@@ -16,14 +16,15 @@ namespace exam_system.Features.Questions.GetQuestionById.Handlers
         }
         public async Task<RequestResponse<GetQuestionByIdDTO>> Handle(GetQuestionByIdQuery request, CancellationToken cancellationToken)
         {
-            var question = _questionRepository.GetAll()
+            var question = await _questionRepository.GetAll()
                 .Where(q => q.Id == request.Id)
                 .Select(q => new GetQuestionByIdDTO
                 {
                     Context = q.Text,
-                    Explain = q.Explanation ?? string.Empty
+                    Explain = q.Explanation ?? string.Empty,
+                    Status = q.Status
                 })
-                .FirstOrDefault();
+                .FirstOrDefaultAsync(cancellationToken);
             if(question is null)
             {
                 return RequestResponse<GetQuestionByIdDTO>.Fail(QuestionErrors.NotFound(request.Id));

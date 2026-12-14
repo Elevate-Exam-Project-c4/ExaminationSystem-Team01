@@ -56,5 +56,9 @@ namespace exam_system.Features.Questions
                 code: "Question.DuplicateQuestion",
                 description: "A question with the same content already exists in this exam.",
                 field: "Body");
+        public static readonly Error InvalidStatus =
+            Error.Validation(
+                "Question.InvalidStatus",
+                "The question status is invalid.");
     }
 }

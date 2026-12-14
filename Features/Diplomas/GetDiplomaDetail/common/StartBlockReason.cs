@@ -6,6 +6,7 @@
         EntryClosed,
         NotEnrolled,
         AttemptsExhausted,
-        AnotherActiveAttempt
+        AnotherActiveAttempt,
+        AttemptAwaitingFinalization
     }
 }

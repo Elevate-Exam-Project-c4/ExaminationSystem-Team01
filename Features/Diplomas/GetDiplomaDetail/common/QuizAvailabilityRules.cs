@@ -24,7 +24,7 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.common
 
         // First matching reason, in the order the story lists them. null = the student may start.
         public static StartBlockReason? GetStartBlockReason(
-            QuizAvailability availability, bool isEnrolled, int? remainingAttempts, bool hasOtherActiveAttempt)
+            QuizAvailability availability, bool isEnrolled, int? remainingAttempts, bool hasOtherActiveAttempt, bool hasOverdueUnresolvedAttempt)
         {
             if (availability == QuizAvailability.Upcoming)
                 return StartBlockReason.NotOpen;
@@ -37,6 +37,9 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.common
 
             if (remainingAttempts is 0)
                 return StartBlockReason.AttemptsExhausted;
+
+            if(hasOverdueUnresolvedAttempt)
+                return StartBlockReason.AttemptAwaitingFinalization;
 
             if (hasOtherActiveAttempt)
                 return StartBlockReason.AnotherActiveAttempt;

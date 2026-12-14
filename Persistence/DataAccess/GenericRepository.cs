@@ -34,10 +34,12 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         => _context.Set<T>().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
 
     public void Add(T entity) => _context.Set<T>().Add(entity);
+    public void AddRange(IEnumerable<T> entities) => _context.Set<T>().AddRange(entities);
 
     public void Update(T entity) => _context.Set<T>().Update(entity);
 
     public void Delete(T entity) => _context.Set<T>().Remove(entity);
+    public void DeleteRange(IEnumerable<T> entities) => _context.Set<T>().RemoveRange(entities);
 
     public void SaveInclude(T entity, params string[] includedProperties)
     {

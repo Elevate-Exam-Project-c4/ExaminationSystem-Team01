@@ -1,4 +1,5 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
+using exam_system.Domain.Enums;
 using exam_system.Features.Questions.CreateQuestion.Commands;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
@@ -25,7 +26,8 @@ namespace exam_system.Features.Questions.CreateQuestion.Handlers
             var question = new Question
             {
                 Text = request.text,
-                Explanation = request.explaination
+                Explanation = request.explaination,
+                Status = QuestionStatus.Draft
             };
             _questionRepository.Add(question);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

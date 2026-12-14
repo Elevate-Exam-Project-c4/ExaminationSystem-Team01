@@ -44,7 +44,8 @@ public class QuestionsController : ControllerBase
                     new GetAllQuestionsViewModel
                     {
                         Context = dto.Context,
-                        Explain = dto.Explain
+                        Explain = dto.Explain,
+                        Status = dto.Status
                     }).ToList(),
 
                 PageNumber = data.PageNumber,
@@ -71,7 +72,8 @@ public class QuestionsController : ControllerBase
             data => new GetQuestionByIdViewModel
             {
                 Context = data.Context,
-                Explain = data.Explain
+                Explain = data.Explain,
+                Status = data.Status
             },
             successMessage: "Question retrieved successfully");
 
@@ -85,7 +87,8 @@ public class QuestionsController : ControllerBase
     {
         var command = new CreateQuestionCommand(
             viewModel.Text,
-            viewModel.Explanation ?? string.Empty);
+            viewModel.Explanation ?? string.Empty,
+            viewModel.Status);
 
         var result = await _mediator.Send(
             command,
@@ -108,7 +111,8 @@ public class QuestionsController : ControllerBase
         var command = new UpdateQuestionOrchestrator(
             id,
             viewModel.Text,
-            viewModel.Explanation ?? string.Empty);
+            viewModel.Explanation ?? string.Empty,
+            viewModel.Status);
 
         var result = await _mediator.Send(
             command,

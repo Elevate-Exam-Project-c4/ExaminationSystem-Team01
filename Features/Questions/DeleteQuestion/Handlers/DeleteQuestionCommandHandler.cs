@@ -1,5 +1,4 @@
 ﻿using exam_system.Domain.Entities.ContentManagement;
-using exam_system.Domain.Interfaces.QuestionInterfaces;
 using exam_system.Features.Questions.DeleteQuestion.Commands;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;

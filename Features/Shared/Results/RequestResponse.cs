@@ -32,7 +32,8 @@
 
         public static RequestResponse OK() => new(true, Array.Empty<Error>());
 
-        public static RequestResponse Fail (params Error[] errors) => new(false, errors);
+        //public static RequestResponse Fail (IEnumerable<Error> errors) => new(false, errors);
+        public static new RequestResponse Fail(params Error[] errors) => new(false, errors);
     }
 
     public sealed class RequestResponse<T> : RequestResponse
@@ -48,7 +49,8 @@
 
         public static new RequestResponse<T> OK(T data) => new (true,data,Array.Empty<Error>());
 
-        public static new RequestResponse<T> Fail(params Error[] errors) => new(false,default, errors);
+        //public static new RequestResponse<T> Fail(IEnumerable<Error> errors) => new(false,default, errors);
+        public static new RequestResponse<T> Fail(params Error[] errors) => new(false, default, errors);
 
     }
 }

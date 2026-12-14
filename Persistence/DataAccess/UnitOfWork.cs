@@ -68,6 +68,6 @@ public class UnitOfWork : IUnitOfWork
     }
     public void Dispose()
     {
-        _context.Dispose();
+        _transaction?.Dispose();
     }
 }

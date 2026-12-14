@@ -3,8 +3,6 @@ using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
 using exam_system.Features.Attempts.GetStudentActiveAttempt.DTOs;
 using exam_system.Features.Attempts.GetStudentActiveAttempt.Query;
-using exam_system.Features.Diplomas.BrowseDiplomas.DTOs;
-using exam_system.Features.Shared;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;

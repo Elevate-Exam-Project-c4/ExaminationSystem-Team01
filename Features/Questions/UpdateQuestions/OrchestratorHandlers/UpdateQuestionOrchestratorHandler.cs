@@ -24,7 +24,7 @@ namespace exam_system.Features.Questions.UpdateQuestions.OrchestratorHandlers
                 return RequestResponse<Guid>.Fail(QuestionErrors.LockedQuestion(request.Id));
             }
             // if not locked, proceed to update the question
-            return await _mediator.Send(new UpdateQuestionCommand(request.Id, request.Text, request.Explanation), cancellationToken);
+            return await _mediator.Send(new UpdateQuestionCommand(request.Id, request.Text, request.Explanation , request.Status), cancellationToken);
         }
     }
 }

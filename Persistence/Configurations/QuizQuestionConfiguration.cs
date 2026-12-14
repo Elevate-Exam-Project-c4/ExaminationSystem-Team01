@@ -14,8 +14,11 @@ namespace exam_system.Persistence.Configurations
                 t.HasCheckConstraint("CK_QuizQuestions_OrderIndex", "[OrderIndex] >= 0");
             });
 
-            //builder.HasKey(qq => new { qq.QuizId, qq.QuestionId });
-            builder.HasIndex(qq => new { qq.QuizId, qq.QuestionId }).IsUnique();
+
+            builder.HasIndex(qq => new { qq.QuizId, qq.QuestionId })
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0")
+                .HasDatabaseName("UX_QuizQuestions_ActiveQuizQuestion"); ;
 
             builder.HasOne(qq => qq.Quiz)
                    .WithMany(q => q.QuizQuestions)
