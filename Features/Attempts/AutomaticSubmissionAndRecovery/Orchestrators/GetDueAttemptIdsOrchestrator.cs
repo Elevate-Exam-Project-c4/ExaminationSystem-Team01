@@ -4,11 +4,9 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
 
-public record GetDueAttemptIdsOrchestrator(DateTime UtcNow, int BatchSize, int MaxFailures)
-    : IRequest<RequestResponse<IReadOnlyList<Guid>>>;
+public record GetDueAttemptIdsOrchestrator(DateTime UtcNow, int BatchSize, int MaxFailures) : IRequest<RequestResponse<IReadOnlyList<Guid>>>;
 
-public class GetDueAttemptIdsOrchestratorHandler
-    : IRequestHandler<GetDueAttemptIdsOrchestrator, RequestResponse<IReadOnlyList<Guid>>>
+public class GetDueAttemptIdsOrchestratorHandler : IRequestHandler<GetDueAttemptIdsOrchestrator, RequestResponse<IReadOnlyList<Guid>>>
 {
     private readonly IMediator _mediator;
 
@@ -17,8 +15,7 @@ public class GetDueAttemptIdsOrchestratorHandler
         _mediator = mediator;
     }
 
-    public async Task<RequestResponse<IReadOnlyList<Guid>>> Handle(
-        GetDueAttemptIdsOrchestrator request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<IReadOnlyList<Guid>>> Handle( GetDueAttemptIdsOrchestrator request, CancellationToken cancellationToken)
     {
         var batchSize = request.BatchSize > 0 ? request.BatchSize : 1;
 
@@ -32,24 +29,35 @@ public class GetDueAttemptIdsOrchestratorHandler
 
         var attemptIds = scheduled.Data.ToList();
 
-        if (attemptIds.Count >= batchSize)
+        if (attemptIds.Count < batchSize)
         {
-            return RequestResponse<IReadOnlyList<Guid>>.OK(attemptIds);
+            var overdue = await _mediator.Send(
+                new GetOverdueInProgressAttemptIdsQuery(request.UtcNow, batchSize), cancellationToken);
+
+            if (!overdue.Success)
+            {
+                return RequestResponse<IReadOnlyList<Guid>>.Fail([.. overdue.Errors]);
+            }
+
+            var known = attemptIds.ToHashSet();
+            attemptIds.AddRange(overdue.Data.Where(attemptId => !known.Contains(attemptId)));
         }
 
-        var overdue = await _mediator.Send(
-            new GetOverdueInProgressAttemptIdsQuery(request.UtcNow, batchSize), cancellationToken);
+        var exhausted = await _mediator.Send(
+            new GetExhaustedFinalizationAttemptIdsQuery(request.MaxFailures), cancellationToken);
 
-        if (!overdue.Success)
+        if (!exhausted.Success)
         {
-            return RequestResponse<IReadOnlyList<Guid>>.Fail([.. overdue.Errors]);
+            return RequestResponse<IReadOnlyList<Guid>>.Fail([.. exhausted.Errors]);
         }
 
-        var known = attemptIds.ToHashSet();
-        var room = batchSize - attemptIds.Count;
+        var exhaustedIds = exhausted.Data.ToHashSet();
 
-        attemptIds.AddRange(overdue.Data.Where(attemptId => !known.Contains(attemptId)).Take(room));
+        var due = attemptIds
+            .Where(attemptId => !exhaustedIds.Contains(attemptId))
+            .Take(batchSize)
+            .ToList();
 
-        return RequestResponse<IReadOnlyList<Guid>>.OK(attemptIds);
+        return RequestResponse<IReadOnlyList<Guid>>.OK(due);
     }
 }
