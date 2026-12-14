@@ -26,7 +26,7 @@ namespace exam_system.Features.Analytics.GetQuizPerformanceAnalytics.Handlers
             var rows = await _attemptRepository.GetAllAsNoTracking().ApplyAnalyticsFilters(request.Filter)
 
                 // Get every question appearance from finalized attempts.
-                .SelectMany(a => a.AttemptQuestions.Select(q => new
+                .SelectMany(a => a.AttemptQuestions.Where(q => !q.IsDeleted).Select(q => new
                 {
                     q.QuestionId,
                     QuestionText = q.Text,
@@ -34,7 +34,7 @@ namespace exam_system.Features.Analytics.GetQuizPerformanceAnalytics.Handlers
                     EffectiveSubmissionTime =a.Status == AttemptStatus.TimedOut? a.Deadline: a.SubmittedAt!.Value,
 
                     // Unanswered questions are incorrect.
-                    IsCorrect =q.Answer != null && q.Answer.IsCorrect == true
+                    IsCorrect =q.Answer != null && !q.Answer.IsDeleted && q.Answer.IsCorrect == true
                 }))
 
                 // Group shared questions across all quizzes.

@@ -1,6 +1,3 @@
-﻿using exam_system.Domain.Entities.ContentManagement;
-using exam_system.Features.Attempts.GetDashboardAttemptStats.DTOs;
-using exam_system.Features.Attempts.GetStudentActiveAttempt.Query;
 using exam_system.Features.Attempts.GetStudentUnresolvedAttempt.Queries;
 using exam_system.Features.Diplomas.GetDiplomaDetail.DTOs;
 using exam_system.Features.Diplomas.GetDiplomaDetail.Queries;
@@ -9,7 +6,7 @@ using MediatR;
 
 namespace exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators
 {
-    public record StudentDiplomaDetailOrchestrator(Guid DiplomaId): IRequest<RequestResponse<DiplomaDetailDto>>
+    public record StudentDiplomaDetailOrchestrator(Guid DiplomaId) : IRequest<RequestResponse<DiplomaDetailDto>>
     {
     }
 
@@ -41,7 +38,6 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators
             if (!active.Success)
                 return RequestResponse<DiplomaDetailDto>.Fail([.. active.Errors]);
 
-            // Step 3: the diploma, its published quizzes, availability and start/resume eligibility. 404 if not visible.
             return await _mediator.Send(new GetDiplomaDetailQuery(request.DiplomaId, active.Data), cancellationToken);
         }
     }

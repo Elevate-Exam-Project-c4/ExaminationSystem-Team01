@@ -1,6 +1,7 @@
 ﻿using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
 using exam_system.Features.Analytics.GetQuizPerformanceAnalytics.Dto;
+using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Analytics.GetQuizPerformanceAnalytics.Shared
 {
@@ -8,6 +9,16 @@ namespace exam_system.Features.Analytics.GetQuizPerformanceAnalytics.Shared
     {
         public static IQueryable<QuizAttempt> ApplyAnalyticsFilters(this IQueryable<QuizAttempt> query, AnalyticsFilterDto filter)
         {
+            // When filtering by Diploma, include historical attempts
+            // even if their Quiz has been soft-deleted.
+            if (filter.DiplomaId.HasValue)
+            {
+                query = query.IgnoreQueryFilters();
+            }
+
+            // Explicitly exclude deleted attempts.
+            query = query.Where(a => !a.IsDeleted);
+
             // Only finalized attempts.
             query = query.Where(a =>a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.TimedOut);
 
