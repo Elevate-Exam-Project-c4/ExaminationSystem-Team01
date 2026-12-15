@@ -109,25 +109,16 @@ public class QuizQuestionController : ControllerBase
     // Configure Quiz Questions
     [HttpPut("{quizId:guid}/questions")]
     public async Task<IActionResult> ConfigureQuizQuestions(
-            Guid quizId,
-            [FromBody] List<Guid> questionIds,
-            CancellationToken cancellationToken)
+        Guid quizId,
+        [FromBody] List<Guid> questionIds,
+        CancellationToken cancellationToken)
     {
-        var command = new ConfigureQuizQuestionsCommandOrchestrator(
-            quizId,
-            questionIds
-        );
+        var result = await _mediator.Send(new ConfigureQuizQuestionsCommandOrchestrator(quizId,questionIds),cancellationToken);
 
-        var result = await _mediator.Send(
-            command,
-            cancellationToken
-        );
+        var response = ResultMapper.Map(
+            result,
+            successMessage: "Quiz questions configured successfully");
 
-        if (!result.Success)
-        {
-            return BadRequest(result.Errors);
-        }
-
-        return Ok(result.Data);
+        return StatusCode(response.StatusCode, response);
     }
 }

@@ -31,28 +31,28 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
             var Quiz = await _mediator.Send(new GetQuizDetailQuery(request.quizId), cancellationToken);
             if (!Quiz.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(Quiz.Errors.ToArray());
             }
             var quiz = await _mediator.Send(new IsQuizLockedQuery(request.quizId), cancellationToken);
             if (!quiz.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuizId);
+                return RequestResponse<bool>.Fail(quiz.Errors.ToArray());
             }
             if (quiz.Data)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
             }
 
-            var quizQuestions = await _mediator.Send(new GetAllQuizQuestionsQuery(request.quizId, new PaginationRequest()));
+            var quizQuestions = await _mediator.Send(new GetAllQuizQuestionsQuery(request.quizId, new PaginationRequest()), cancellationToken);
             if (!quizQuestions.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(quizQuestions.Errors.ToArray());
             }
 
-            var existingQuestionsIds = await _mediator.Send(new GetAllQuizQuestionIDsWithOutPaginationQuery(request.quizId));
+            var existingQuestionsIds = await _mediator.Send(new GetAllQuizQuestionIDsWithOutPaginationQuery(request.quizId), cancellationToken);
             if (!existingQuestionsIds.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizNotFound);
+                return RequestResponse<bool>.Fail(existingQuestionsIds.Errors.ToArray());
             }
             if (request.questionIds is null)
             {
@@ -68,16 +68,11 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
 
-            var result = await _mediator.Send(new ReOrderQuizQuestionsCommand(request.quizId, request.questionIds));
+            var result = await _mediator.Send(new ReOrderQuizQuestionsCommand(request.quizId, request.questionIds), cancellationToken);
             if (!result.Success)
             {
-                return RequestResponse<bool>.Fail(QuizQuestionErrors.FailedToReOrderQuestions);
+                return RequestResponse<bool>.Fail(result.Errors.ToArray());
             }
-            //var pagedResult = await _mediator.Send(new GetReOrderQuizQuestionsQuery(request.quizId));
-            //if (!pagedResult.Success)
-            //{
-            //    return RequestResponse<bool>.Fail(QuizQuestionErrors.FailedToReOrderQuestions);
-            //}
             return RequestResponse<bool>.OK(true);
             
         }
