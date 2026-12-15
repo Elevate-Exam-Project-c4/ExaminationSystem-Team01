@@ -702,6 +702,7 @@ namespace exam_system.Migrations
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestionChoice", b =>
                 {
                     b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("AttemptId")
@@ -1171,7 +1172,8 @@ namespace exam_system.Migrations
 
                     b.HasOne("exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion", "AttemptQuestion")
                         .WithMany("AttemptQuestionChoices")
-                        .HasForeignKey("Id")
+                        .HasForeignKey("AttemptId", "QuestionId")
+                        .HasPrincipalKey("AttemptId", "QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
