@@ -1,4 +1,4 @@
-﻿using exam_system.Features.Attempts.GetStudentActiveAttempt.Query;
+using exam_system.Features.Attempts.GetStudentUnresolvedAttempt.Queries;
 using exam_system.Features.Diplomas.GetDiplomaDetail.DTOs;
 using exam_system.Features.Diplomas.GetDiplomaDetail.Queries;
 using exam_system.Features.Shared.Results;
@@ -24,8 +24,17 @@ namespace exam_system.Features.Diplomas.GetDiplomaDetail.Orchestrators
             if (request.DiplomaId == Guid.Empty)
                 return RequestResponse<DiplomaDetailDto>.Fail(Error.Validation("Diploma.Validation", "DiplomaId cannot be empty"));
 
-            
-            var active = await _mediator.Send(new GetStudentActiveAttemptQuery(), cancellationToken);
+            // Step 1: finalize overdue attempts BEFORE deriving anything, so availability, remaining attempts
+            // and the "another active attempt" check all work from final statuses. This is the shared command
+            // from EXAM-135 (the same logic as the recovery job: every in-progress attempt past its Deadline,
+            // for ALL students, because "Finished" needs every attempt finalized).
+            // TODO(EXAM-135):
+            // var finalized = await _mediator.Send(new FinalizeOverdueAttemptsCommand(), cancellationToken);
+            // if (!finalized.Success)
+            //     return RequestResponse<DiplomaDetailDto>.Fail([.. finalized.Errors]);
+
+            // Step 2: the student's current in-progress attempt, if any (also rejects unauthenticated requests).
+            var active = await _mediator.Send(new GetStudentUnresolvedAttemptQuery(), cancellationToken);
             if (!active.Success)
                 return RequestResponse<DiplomaDetailDto>.Fail([.. active.Errors]);
 
