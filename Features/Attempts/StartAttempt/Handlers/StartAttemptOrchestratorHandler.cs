@@ -1,12 +1,14 @@
 using exam_system.Common.Interfaces;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
+using exam_system.Features.Attempts.GetCurrentAttemptQuestion.DTOs;
 using exam_system.Features.Attempts.Shared;
 using exam_system.Features.Attempts.Shared.Queries;
 using exam_system.Features.Attempts.StartAttempt.Commands;
 using exam_system.Features.Attempts.StartAttempt.DTOs;
 using exam_system.Features.Attempts.StartAttempt.Orchestrators;
 using exam_system.Features.Attempts.StartAttempt.Queries;
+using exam_system.Features.Attempts.SubmitAttempt.Commands;
 using exam_system.Features.Shared.Results;
-using exam_system.Persistence.Implementation;
 using MediatR;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
@@ -24,11 +26,13 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
 
     public async Task<RequestResponse<StartAttemptResultDto>> Handle(StartAttemptOrchestratorCommand request, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(_currentUserService.UserId, out var studentId))
-            return RequestResponse<StartAttemptResultDto>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
-
-        // TODO(EXAM-21): Call the shared finalization action to resolve any expired attempts for this
-        // student before checking active-attempt and remaining-tries eligibility.
+        if (!AttemptAccessGuard.TryGetStudentId(_currentUserService, out var studentId))
+            return RequestResponse<StartAttemptResultDto>.Fail(AttemptAccessGuard.UnauthorizedError());
+       
+        // Resolve expired attempts before checking active-attempt and remaining-tries eligibility.
+        var finalizedResult = await _mediator.Send(new FinalizeOverdueAttemptsCommand(), cancellationToken);
+        if (!finalizedResult.Success)
+            return RequestResponse<StartAttemptResultDto>.Fail([.. finalizedResult.Errors]);
 
         var quizResult = await _mediator.Send(new GetPublishedQuizForStartQuery(request.QuizId), cancellationToken);
         if (!quizResult.Success)
@@ -36,12 +40,23 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
 
         var quiz = quizResult.Data;
 
-        var enrollmentResult = await _mediator.Send(new CheckStudentEnrollmentQuery(studentId, quiz.DiplomaId),cancellationToken);
+        var enrollmentResult = await _mediator.Send(new CheckStudentEnrollmentQuery(studentId, quiz.DiplomaId), cancellationToken);
 
         if (!enrollmentResult.Data)
             return RequestResponse<StartAttemptResultDto>.Fail(Error.Forbidden("Quiz.NotEnrolled", "You must be enrolled in the diploma to start this quiz."));
 
         var activeAttemptResult = await _mediator.Send(new GetActiveStudentAttemptQuery(studentId), cancellationToken);
+
+        if (activeAttemptResult.Data is not null
+            && DateTime.SpecifyKind(activeAttemptResult.Data.Deadline, DateTimeKind.Utc) <= DateTime.UtcNow)
+        {
+            var studentFinalizeResult = await _mediator.Send(new SubmitAttemptCommand(activeAttemptResult.Data.Id, studentId), cancellationToken);
+
+            if (!studentFinalizeResult.Success)
+                return RequestResponse<StartAttemptResultDto>.Fail([.. studentFinalizeResult.Errors]);
+
+            activeAttemptResult = await _mediator.Send(new GetActiveStudentAttemptQuery(studentId), cancellationToken);
+        }
 
         if (activeAttemptResult.Data is not null)
         {
