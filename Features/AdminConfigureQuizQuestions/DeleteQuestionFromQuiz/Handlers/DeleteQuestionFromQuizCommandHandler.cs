@@ -23,7 +23,8 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionFromQui
         }
         public async Task<RequestResponse<bool>> Handle(DeleteQuestionFromQuizCommand request, CancellationToken cancellationToken)
         {
-            var quizQuestion = await _quizQuestionRepository.GetAll().FirstOrDefaultAsync(q => q.QuizId == request.QuizId && q.QuestionId == request.QuestionId, cancellationToken);
+            var quizQuestion = await _quizQuestionRepository.GetAll()
+                .FirstOrDefaultAsync(q => q.QuizId == request.QuizId && q.QuestionId == request.QuestionId, cancellationToken);
             if (quizQuestion is null)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);

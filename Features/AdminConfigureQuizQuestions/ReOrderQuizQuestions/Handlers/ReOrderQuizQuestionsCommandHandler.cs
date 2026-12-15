@@ -25,13 +25,19 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
                 .ToListAsync(cancellationToken);
 
             //check if the questionIDs list is null
-            if(request.questionIds == null)
+            if (request.questionIds == null)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
-            
+            if (quizQuestions.Count == 0)
+            {
+                return RequestResponse<bool>.OK(true);
+            }
             //Calculate temporary offset
-            var offset = Math.Max(quizQuestions.Max(qq => qq.OrderIndex), request.questionIds.Count) + 1;
+            var offset = Math.Max(
+                quizQuestions.Select(qq => qq.OrderIndex).DefaultIfEmpty(0).Max(),
+                request.questionIds.Count
+                ) + 1;
 
             //Assign temporary order indexes
             foreach (var question in quizQuestions)
@@ -57,7 +63,6 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            await _unitOfWork.CommitAsync(cancellationToken);
             
             return RequestResponse<bool>.OK(true);
         }

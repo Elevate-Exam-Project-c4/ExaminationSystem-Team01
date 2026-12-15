@@ -33,13 +33,8 @@ public class QuizQuestionController : ControllerBase
         [FromBody] AddQuestionToQuizViewModel viewModel,
         CancellationToken cancellationToken)
     {
-        var orchestrator = new AddQuestionToQuizOrchestrator(
-            viewModel.QuestionId,
-            viewModel.QuizId,
-            viewModel.QuestionOrder);
-
-        var result = await _mediator.Send(
-            orchestrator,
+        var result = await _mediator.Send(new AddQuestionToQuizOrchestrator(viewModel.QuestionId,viewModel.QuizId,
+            viewModel.QuestionOrder),
             cancellationToken);
 
         var response = ResultMapper.Map(
@@ -56,12 +51,7 @@ public class QuizQuestionController : ControllerBase
         [FromBody] Guid quizId,
         CancellationToken cancellationToken)
     {
-        var orchestrator = new ClearQuizQuestionsOrchestrator(
-            quizId);
-
-        var result = await _mediator.Send(
-            orchestrator,
-            cancellationToken);
+        var result = await _mediator.Send(new ClearQuizQuestionsOrchestrator(quizId),cancellationToken);
 
         var response = ResultMapper.Map(
             result,
@@ -76,9 +66,7 @@ public class QuizQuestionController : ControllerBase
         [FromBody] DeleteQuestionFromQuizViewModel viewModel,
         CancellationToken cancellationToken)
     {
-        var orchestrator = new DeleteQuestionFromQuizOrchestrator(viewModel.QuestionId,viewModel.QuizId);
-
-        var result = await _mediator.Send(orchestrator,cancellationToken);
+        var result = await _mediator.Send(new DeleteQuestionFromQuizOrchestrator(viewModel.QuestionId, viewModel.QuizId), cancellationToken);
 
         var response = ResultMapper.Map(
             result,
@@ -93,11 +81,7 @@ public class QuizQuestionController : ControllerBase
         [FromBody] ReOrderQuizQuestionsViewModel viewModel,
         CancellationToken cancellationToken)
     {
-        var orchestrator = new ReOrderQuizQuestionsOrchestrator(
-            viewModel.QuizId,
-            viewModel.QuestionIds);
-
-        var result = await _mediator.Send(orchestrator,cancellationToken);
+        var result = await _mediator.Send(new ReOrderQuizQuestionsOrchestrator(viewModel.QuizId,viewModel.QuestionIds), cancellationToken);
 
         var response = ResultMapper.Map(
             result,
@@ -109,25 +93,16 @@ public class QuizQuestionController : ControllerBase
     // Configure Quiz Questions
     [HttpPut("{quizId:guid}/questions")]
     public async Task<IActionResult> ConfigureQuizQuestions(
-            Guid quizId,
-            [FromBody] List<Guid> questionIds,
-            CancellationToken cancellationToken)
+        Guid quizId,
+        [FromBody] List<Guid> questionIds,
+        CancellationToken cancellationToken)
     {
-        var command = new ConfigureQuizQuestionsCommandOrchestrator(
-            quizId,
-            questionIds
-        );
+        var result = await _mediator.Send(new ConfigureQuizQuestionsCommandOrchestrator(quizId,questionIds),cancellationToken);
 
-        var result = await _mediator.Send(
-            command,
-            cancellationToken
-        );
+        var response = ResultMapper.Map(
+            result,
+            successMessage: "Quiz questions configured successfully");
 
-        if (!result.Success)
-        {
-            return BadRequest(result.Errors);
-        }
-
-        return Ok(result.Data);
+        return StatusCode(response.StatusCode, response);
     }
 }
