@@ -3,5 +3,4 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Queries;
 
-public record GetOverdueInProgressAttemptIdsQuery(DateTime UtcNow, int Take)
-    : IRequest<RequestResponse<IReadOnlyList<Guid>>>;
+public record GetOverdueInProgressAttemptIdsQuery( DateTime UtcNow,int Take,IReadOnlyCollection<Guid>? ExcludeAttemptIds = null): IRequest<RequestResponse<IReadOnlyList<Guid>>>;

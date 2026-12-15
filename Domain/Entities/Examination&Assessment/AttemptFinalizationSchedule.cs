@@ -12,6 +12,8 @@ namespace exam_system.Domain.Entities.Examination_Assessment
 
         public DateTime? LastErrorAt { get; set; }
 
+        public DateTime? NextRetryAt { get; set; }
+
         public QuizAttempt Attempt { get; set; } = null!;
 
         public static AttemptFinalizationSchedule For(QuizAttempt attempt)

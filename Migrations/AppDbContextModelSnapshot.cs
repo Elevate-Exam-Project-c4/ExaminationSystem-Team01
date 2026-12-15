@@ -619,6 +619,9 @@ namespace exam_system.Migrations
                     b.Property<DateTime?>("LastErrorAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("NextRetryAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -1131,8 +1134,8 @@ namespace exam_system.Migrations
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.AttemptFinalizationSchedule", b =>
                 {
                     b.HasOne("exam_system.Domain.Entities.Examination_Assessment.QuizAttempt", "Attempt")
-                        .WithMany()
-                        .HasForeignKey("AttemptId")
+                        .WithOne("FinalizationSchedule")
+                        .HasForeignKey("exam_system.Domain.Entities.Examination_Assessment.AttemptFinalizationSchedule", "AttemptId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1247,6 +1250,8 @@ namespace exam_system.Migrations
             modelBuilder.Entity("exam_system.Domain.Entities.Examination_Assessment.QuizAttempt", b =>
                 {
                     b.Navigation("AttemptQuestions");
+
+                    b.Navigation("FinalizationSchedule");
                 });
 
             modelBuilder.Entity("exam_system.Domain.Entities.Identity.ApplicationUser", b =>
