@@ -36,7 +36,18 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionsToQuiz.Ha
                 .Select(q => q.QuestionId)
                 .ToListAsync(cancellationToken);
 
-            var taken = await quizQuestions.AnyAsync(q => request.QuestionOrders.ContainsValue(q.OrderIndex), cancellationToken);
+            if (request.QuestionOrders.Keys.Any(existingQuestionIds.Contains))
+            {
+                return RequestResponse<bool>.Fail(
+                    QuizQuestionErrors.InvalidQuestions);
+            }
+
+            var requestedOrders = request.QuestionOrders.Values.ToList();
+            if (requestedOrders.Any(order => order <= 0) || requestedOrders.Distinct().Count() != requestedOrders.Count)
+            {
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestionOrder);
+            }
+            var taken = await quizQuestions.AnyAsync(q => requestedOrders.Contains(q.OrderIndex), cancellationToken);
             if (taken)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestionOrder);

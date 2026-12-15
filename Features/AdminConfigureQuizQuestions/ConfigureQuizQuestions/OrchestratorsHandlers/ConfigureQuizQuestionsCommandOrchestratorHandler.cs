@@ -9,6 +9,7 @@ using exam_system.Features.AdminConfigureQuizQuestions.Errors;
 using exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.Queries;
 using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Commands;
 using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Orchestrators;
+using exam_system.Features.AdminConfigureQuizQuestions.UpdateQuestionOrderIndex.Command;
 using exam_system.Features.AdminConfigureQuizQuestions.ValidateQuestionIds.Queries;
 using exam_system.Features.Quizzes.AdminGetQuizDetail.Queries;
 using exam_system.Features.Quizzes.IsQuizLockedService.Queries;
@@ -20,6 +21,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
 {
     public class ConfigureQuizQuestionsCommandOrchestratorHandler : IRequestHandler<ConfigureQuizQuestionsCommandOrchestrator, RequestResponse<bool>>
     {
+        private const int OFFSET = 1000;
         private readonly IMediator _mediator;
         private readonly IUnitOfWork _unitOfWork;
         public ConfigureQuizQuestionsCommandOrchestratorHandler(IMediator mediator, IUnitOfWork unitOfWork)
@@ -94,6 +96,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
                 var existingQuestionIDs = existingQuestions.Data.Select(q => q.QuestionId).ToList();
                 var questionsToAdd = request.questionIds.Except(existingQuestionIDs).ToList();
                 var questionsToDelete = existingQuestionIDs.Except(request.questionIds).ToList();
+                var retainedQuestionIds = existingQuestionIDs.Intersect(request.questionIds).ToList();
 
                 var questionOdersDict = request.questionIds
                 .Select((q, index) => new 
@@ -112,34 +115,49 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
                     q => questionOdersDict[q]
                 );
 
-                // Delete questions from the quiz
-                var deleteResult = await _mediator.Send(new DeleteQuestionsRangeFromQuizCommand(request.quizId, questionsToDelete), cancellationToken);
-                if (!deleteResult.Success)
+                if(questionsToDelete.Count > 0)
                 {
-                    await _unitOfWork.RollbackAsync(CancellationToken.None);
-
-                    return RequestResponse<bool>.Fail(deleteResult.Errors.ToArray());
-                }
-                // Add new questions to the quiz
-                var addResult = await _mediator.Send(new AddQuestionsRangeToQuizCommand(request.quizId, dictToAdd), cancellationToken);
-                if(!addResult.Success)
-                {
-                    await _unitOfWork.RollbackAsync(CancellationToken.None);
-                    return RequestResponse<bool>.Fail(addResult.Errors.ToArray());
-                }
-
-
-                // check if the order of the questions is correct, if not, reorder them
-                var isOrdered = existingQuestionIDs.SequenceEqual(request.questionIds);
-                if (!isOrdered)
-                {
-                    var orderResult = await _mediator.Send(new ReOrderQuizQuestionsOrchestrator(request.quizId, request.questionIds), cancellationToken);
-                    if (!orderResult.Success)
+                    // Delete questions from the quiz
+                    var deleteResult = await _mediator.Send(new DeleteQuestionsRangeFromQuizCommand(request.quizId, questionsToDelete), cancellationToken);
+                    if (!deleteResult.Success)
                     {
                         await _unitOfWork.RollbackAsync(CancellationToken.None);
-                        return RequestResponse<bool>.Fail(orderResult.Errors.ToArray());
+
+                        return RequestResponse<bool>.Fail(deleteResult.Errors.ToArray());
                     }
                 }
+                if (retainedQuestionIds.Count > 0)
+                {
+                    var offset = request.questionIds.Count + OFFSET;
+                    for (int i = 0; i < retainedQuestionIds.Count; i++)
+                    {
+                        var updateResult = await _mediator.Send(new UpdateQuestionOrderIndexAfterOffsetCommand(request.quizId, retainedQuestionIds[i], offset + i), cancellationToken);
+                        if (!updateResult.Success)
+                        {
+                            await _unitOfWork.RollbackAsync(CancellationToken.None);
+                            return RequestResponse<bool>.Fail(updateResult.Errors.ToArray());
+                        }
+                    }
+                    await _unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                if(questionsToAdd.Count > 0)
+                {
+                    // Add new questions to the quiz
+                    var addResult = await _mediator.Send(new AddQuestionsRangeToQuizCommand(request.quizId, dictToAdd), cancellationToken);
+                    if (!addResult.Success)
+                    {
+                        await _unitOfWork.RollbackAsync(CancellationToken.None);
+                        return RequestResponse<bool>.Fail(addResult.Errors.ToArray());
+                    }
+                }
+                // reorder after adding new questions
+                var orderResult = await _mediator.Send(new ReOrderQuizQuestionsOrchestrator(request.quizId, request.questionIds), cancellationToken);
+                if (!orderResult.Success)
+                {
+                    await _unitOfWork.RollbackAsync(CancellationToken.None);
+                    return RequestResponse<bool>.Fail(orderResult.Errors.ToArray());
+                }
+                
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitAsync(cancellationToken);
                 return RequestResponse<bool>.OK(true);
