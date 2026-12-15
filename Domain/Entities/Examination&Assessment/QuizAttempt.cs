@@ -17,7 +17,7 @@ namespace exam_system.Domain.Entities.Examination_Assessment
         // Timing
         public DateTime StartTime { get; set; }
         public DateTime Deadline { get; set; }  // = Deadline when TimedOut
-        public DateTime? SubmittedAt { get; set; }   
+        public DateTime? SubmittedAt { get; set; }
 
         public int NavigationVersion { get; set; }  // protect when double click => " send Two Request" // save pos when disconnect
         public int CurrentQuestionIndex { get; set; } // save pos when disconnect
@@ -31,10 +31,11 @@ namespace exam_system.Domain.Entities.Examination_Assessment
         public string QuizTitleSnapshot { get; set; } = string.Empty;
         public decimal PassScoreSnapshot { get; set; }
 
-
         public ApplicationUser Student { get; set; } = null!;
         public Quiz Quiz { get; set; } = null!;
 
         public ICollection<AttemptQuestion> AttemptQuestions { get; set; } = [];
+
+        public AttemptFinalizationSchedule? FinalizationSchedule { get; set; }
     }
 }

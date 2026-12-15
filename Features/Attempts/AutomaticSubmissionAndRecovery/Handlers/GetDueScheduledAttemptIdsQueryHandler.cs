@@ -7,8 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers;
 
-public class GetDueScheduledAttemptIdsQueryHandler
-    : IRequestHandler<GetDueScheduledAttemptIdsQuery, RequestResponse<IReadOnlyList<Guid>>>
+public class GetDueScheduledAttemptIdsQueryHandler : IRequestHandler<GetDueScheduledAttemptIdsQuery, RequestResponse<IReadOnlyList<Guid>>>
 {
     private readonly IGenericRepository<AttemptFinalizationSchedule> _scheduleRepository;
 
@@ -17,15 +16,15 @@ public class GetDueScheduledAttemptIdsQueryHandler
         _scheduleRepository = scheduleRepository;
     }
 
-    public async Task<RequestResponse<IReadOnlyList<Guid>>> Handle(
-        GetDueScheduledAttemptIdsQuery request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<IReadOnlyList<Guid>>> Handle(GetDueScheduledAttemptIdsQuery request, CancellationToken cancellationToken)
     {
-        var maxFailures = request.MaxFailures > 0 ? request.MaxFailures : 1;
         var take = request.Take > 0 ? request.Take : 1;
 
         var attemptIds = await _scheduleRepository.GetAllAsNoTracking()
-            .Where(s => s.DueAt <= request.UtcNow && s.Failures < maxFailures)
+            .Where(s => s.DueAt <= request.UtcNow
+                        && (s.NextRetryAt == null || s.NextRetryAt <= request.UtcNow))
             .OrderBy(s => s.DueAt)
+            .ThenBy(s => s.Id)
             .Select(s => s.AttemptId)
             .Take(take)
             .ToListAsync(cancellationToken);

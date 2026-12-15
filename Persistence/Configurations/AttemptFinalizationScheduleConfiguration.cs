@@ -15,8 +15,8 @@ namespace exam_system.Persistence.Configurations
             builder.Property(s => s.DueAt).IsRequired();
 
             builder.HasOne(s => s.Attempt)
-                   .WithMany()
-                   .HasForeignKey(s => s.AttemptId)
+                   .WithOne(a => a.FinalizationSchedule)
+                   .HasForeignKey<AttemptFinalizationSchedule>(s => s.AttemptId)
                    .IsRequired();
 
             builder.HasIndex(s => s.AttemptId)
@@ -25,7 +25,7 @@ namespace exam_system.Persistence.Configurations
                    .HasDatabaseName("UX_AttemptFinalizationSchedules_AttemptId");
 
             // The workers scan due rows oldest first
-            builder.HasIndex(s => s.DueAt) .HasDatabaseName("IX_AttemptFinalizationSchedules_DueAt");
+            builder.HasIndex(s => s.DueAt).HasDatabaseName("IX_AttemptFinalizationSchedules_DueAt");
         }
     }
 }

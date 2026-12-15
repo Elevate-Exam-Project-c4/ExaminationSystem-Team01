@@ -10,15 +10,15 @@ using exam_system.Features.Attempts.SubmitAttempt.Commands;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
 
-public  record FinalizeOverdueAttemptsOrchestrator: IRequest<RequestResponse<FinalizeOverdueAttemptsResultDto>>;
+public record FinalizeOverdueAttemptsOrchestrator : IRequest<RequestResponse<FinalizeOverdueAttemptsResultDto>>;
 
-public class FinalizeOverdueAttemptsOrchestratorHandler: IRequestHandler<FinalizeOverdueAttemptsOrchestrator, RequestResponse<FinalizeOverdueAttemptsResultDto>>
+public class FinalizeOverdueAttemptsOrchestratorHandler : IRequestHandler<FinalizeOverdueAttemptsOrchestrator, RequestResponse<FinalizeOverdueAttemptsResultDto>>
 {
     private readonly IMediator _mediator;
     private readonly AttemptFinalizerSettings _settings;
     private readonly ILogger<FinalizeOverdueAttemptsOrchestratorHandler> _logger;
 
-    public FinalizeOverdueAttemptsOrchestratorHandler( IMediator mediator,IOptions<AttemptFinalizerSettings> settings,ILogger<FinalizeOverdueAttemptsOrchestratorHandler> logger)
+    public FinalizeOverdueAttemptsOrchestratorHandler(IMediator mediator, IOptions<AttemptFinalizerSettings> settings, ILogger<FinalizeOverdueAttemptsOrchestratorHandler> logger)
     {
         _mediator = mediator;
         _settings = settings.Value;
@@ -31,7 +31,7 @@ public class FinalizeOverdueAttemptsOrchestratorHandler: IRequestHandler<Finaliz
         var utcNow = DateTime.UtcNow;
 
         var due = await _mediator.Send(
-            new GetDueAttemptIdsOrchestrator(utcNow, _settings.BatchSize, _settings.MaxFinalizationAttempts),
+            new GetDueAttemptIdsOrchestrator(utcNow, _settings.BatchSize),
             cancellationToken);
 
         if (!due.Success)
@@ -99,7 +99,7 @@ public class FinalizeOverdueAttemptsOrchestratorHandler: IRequestHandler<Finaliz
         try
         {
             var recorded = await _mediator.Send(
-                new RecordFinalizationFailureOrchestrator(attemptId), cancellationToken);
+                new RecordFinalizationFailureOrchestrator(attemptId, _settings.MaxRetryBackoffMinutes), cancellationToken);
 
             if (recorded.Success)
             {
@@ -115,23 +115,17 @@ public class FinalizeOverdueAttemptsOrchestratorHandler: IRequestHandler<Finaliz
             _logger.LogWarning(ex, "Could not record a finalization failure for attempt {AttemptId}.", attemptId);
         }
 
-        if (failures >= _settings.MaxFinalizationAttempts)
+        if (failures >= _settings.WarnAfterFailures)
         {
-            _logger.LogWarning(
-                "Giving up on attempt {AttemptId} after {Failures} failed finalization tries (limit {Limit}). It stays InProgress and needs a look. Last error: {Reason}",
+            _logger.LogWarning("Attempt {AttemptId} has failed finalization {Failures} times (warning starts at {Threshold}). It stays InProgress and is retried once its backoff passes. Last error: {Reason}",
                 attemptId,
                 failures,
-                _settings.MaxFinalizationAttempts,
+                _settings.WarnAfterFailures,
                 reason);
             return;
         }
 
-        _logger.LogError(
-            "Deadline sweep could not finalize attempt {AttemptId} (try {Failures} of {Limit}): {Reason}",
-            attemptId,
-            failures,
-            _settings.MaxFinalizationAttempts,
-            reason);
+        _logger.LogError("Deadline sweep could not finalize attempt {AttemptId} (failure {Failures}): {Reason}", attemptId,failures, reason);
     }
 
     private async Task DropScheduleAsync(Guid attemptId, CancellationToken cancellationToken)

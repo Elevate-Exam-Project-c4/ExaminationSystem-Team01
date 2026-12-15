@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers;
 
-public class GetOverdueInProgressAttemptIdsQueryHandler
-    : IRequestHandler<GetOverdueInProgressAttemptIdsQuery, RequestResponse<IReadOnlyList<Guid>>>
+public class GetOverdueInProgressAttemptIdsQueryHandler : IRequestHandler<GetOverdueInProgressAttemptIdsQuery, RequestResponse<IReadOnlyList<Guid>>>
 {
     private readonly IGenericRepository<QuizAttempt> _attemptRepository;
 
@@ -22,10 +21,15 @@ public class GetOverdueInProgressAttemptIdsQueryHandler
         GetOverdueInProgressAttemptIdsQuery request, CancellationToken cancellationToken)
     {
         var take = request.Take > 0 ? request.Take : 1;
+        IReadOnlyCollection<Guid> excluded = request.ExcludeAttemptIds ?? [];
 
         var attemptIds = await _attemptRepository.GetAllAsNoTracking()
-            .Where(a => a.Status == AttemptStatus.InProgress && a.Deadline <= request.UtcNow)
+            .Where(a => a.Status == AttemptStatus.InProgress
+                        && a.Deadline <= request.UtcNow
+                        && a.FinalizationSchedule == null
+                        && !excluded.Contains(a.Id))
             .OrderBy(a => a.Deadline)
+            .ThenBy(a => a.Id)
             .Select(a => a.Id)
             .Take(take)
             .ToListAsync(cancellationToken);

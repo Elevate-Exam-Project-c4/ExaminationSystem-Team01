@@ -6,10 +6,9 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
 
-public record RecordFinalizationFailureOrchestrator(Guid AttemptId) : IRequest<RequestResponse<int>>;
+public record RecordFinalizationFailureOrchestrator(Guid AttemptId, int MaxRetryBackoffMinutes): IRequest<RequestResponse<int>>;
 
-public class RecordFinalizationFailureOrchestratorHandler
-    : IRequestHandler<RecordFinalizationFailureOrchestrator, RequestResponse<int>>
+public class RecordFinalizationFailureOrchestratorHandler : IRequestHandler<RecordFinalizationFailureOrchestrator, RequestResponse<int>>
 {
     private readonly IMediator _mediator;
 
@@ -18,8 +17,7 @@ public class RecordFinalizationFailureOrchestratorHandler
         _mediator = mediator;
     }
 
-    public async Task<RequestResponse<int>> Handle(
-        RecordFinalizationFailureOrchestrator request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<int>> Handle( RecordFinalizationFailureOrchestrator request, CancellationToken cancellationToken)
     {
         var attempt = await _mediator.Send(new GetAttemptStateQuery(request.AttemptId), cancellationToken);
 
@@ -33,8 +31,6 @@ public class RecordFinalizationFailureOrchestratorHandler
             return RequestResponse<int>.OK(0);
         }
 
-        return await _mediator.Send(
-            new IncrementAttemptFinalizationFailureCommand(attempt.Data.AttemptId, attempt.Data.Deadline),
-            cancellationToken);
+        return await _mediator.Send( new IncrementAttemptFinalizationFailureCommand( attempt.Data.AttemptId, attempt.Data.Deadline, request.MaxRetryBackoffMinutes), cancellationToken);
     }
 }
