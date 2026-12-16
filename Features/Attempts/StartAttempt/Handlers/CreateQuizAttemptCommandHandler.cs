@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
 
-public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizAttemptCommand, RequestResponse<CreatedAttemptDto>>
+public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizAttemptCommand, RequestResponse<Guid>>
 {
     private readonly IGenericRepository<QuizAttempt> _attemptRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -21,13 +21,11 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<RequestResponse<CreatedAttemptDto>> Handle(CreateQuizAttemptCommand request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<Guid>> Handle(CreateQuizAttemptCommand request, CancellationToken cancellationToken)
     {
         var maxAttemptNumber = await _attemptRepository.GetAllAsNoTracking()
             .Where(a => a.StudentId == request.StudentId && a.QuizId == request.Quiz.Id)
-            .Select(a => a.AttemptNumber)
-            .DefaultIfEmpty(0)
-            .MaxAsync(cancellationToken);
+            .MaxAsync(a => (int?)a.AttemptNumber, cancellationToken) ?? 0;
 
         var startTime = DateTime.UtcNow;
         var deadline = startTime.AddMinutes(request.Quiz.DurationMinutes);
@@ -42,23 +40,10 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
-            var concurrentActive = await _attemptRepository.GetAllAsNoTracking()
-                .Where(a => a.StudentId == request.StudentId && a.Status == AttemptStatus.InProgress)
-                .Select(a => new { a.Id, a.QuizId, a.Deadline })
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (concurrentActive is not null && concurrentActive.QuizId == request.Quiz.Id)
-            {
-                return RequestResponse<CreatedAttemptDto>.OK(
-                    new CreatedAttemptDto(concurrentActive.Id, concurrentActive.Deadline, IsNewAttempt: false));
-            }
-
-            return RequestResponse<CreatedAttemptDto>.Fail(
-                Error.Conflict("Attempt.ActiveAttemptExists", "You already have an active attempt."));
+            return RequestResponse<Guid>.Fail(
+                Error.Conflict("Attempt.ActiveAttemptExists", "An attempt was created concurrently. Retry Start to resume the active attempt."));
         }
-
-        return RequestResponse<CreatedAttemptDto>.OK(
-            new CreatedAttemptDto(attempt.Id, attempt.Deadline, IsNewAttempt: true));
+        return RequestResponse<Guid>.OK(attempt.Id);
     }
 
     private static QuizAttempt BuildAttemptSnapshot(Guid studentId, PublishedQuizForStartDto quiz, IReadOnlyList<QuizQuestionSnapshotSourceDto> questions,
@@ -83,7 +68,7 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
         for (var qIndex = 0; qIndex < shuffledQuestions.Count; qIndex++)
         {
             var sourceQuestion = shuffledQuestions[qIndex];
-            var attemptQuestion = new AttemptQuestion
+            var attemptQuestion = new exam_system.Domain.Entities.Examination_Assessment.AttemptQuestion
             {
                 Id = Guid.NewGuid(),
                 AttemptId = attempt.Id,
@@ -97,7 +82,7 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
             for (var cIndex = 0; cIndex < shuffledChoices.Count; cIndex++)
             {
                 var sourceChoice = shuffledChoices[cIndex];
-                attemptQuestion.AttemptQuestionChoices.Add(new AttemptQuestionChoice
+                attemptQuestion.AttemptQuestionChoices.Add(new exam_system.Domain.Entities.Examination_Assessment.AttemptQuestionChoice
                 {
                     Id = Guid.NewGuid(),
                     AttemptId = attempt.Id,

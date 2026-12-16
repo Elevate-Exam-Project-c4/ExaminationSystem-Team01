@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Common;
+using exam_system.Domain.Common;
 
 namespace exam_system.Domain.Entities.Examination_Assessment
 {
@@ -12,6 +12,7 @@ namespace exam_system.Domain.Entities.Examination_Assessment
         public bool? IsCorrect { get; set; }
 
         public DateTime AnsweredAt { get; set; }
+        public int AnswerRevision { get; set; } = 1;
 
         public AttemptQuestion AttemptQuestion { get; set; } = null!;
 

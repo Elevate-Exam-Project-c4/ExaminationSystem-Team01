@@ -29,9 +29,3 @@ public sealed record QuizQuestionSnapshotSourceDto(
     string? Explanation,
     IReadOnlyList<QuizQuestionSnapshotChoiceDto> Choices
 );
-
-public sealed record CreatedAttemptDto(
-    Guid AttemptId,
-    DateTime DeadlineUtc,
-    bool IsNewAttempt
-);

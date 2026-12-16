@@ -64,7 +64,7 @@ public sealed class GetCurrentAttemptQuestionQueryHandler: IRequestHandler<GetCu
             HasNextQuestion: attemptData.CurrentQuestionIndex < attemptData.TotalQuestions - 1,
             HasPreviousQuestion: attemptData.CurrentQuestionIndex > 0,
             NavigationRevision: attemptData.NavigationVersion,
-            AnswerRevision: attemptData.AnswerVersion
+            AnswerRevision: attemptData.CurrentQuestion.AnswerRevision
         ));
     }
 }

@@ -531,6 +531,9 @@ namespace exam_system.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AnswerRevision")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("AnsweredAt")
                         .HasColumnType("datetime2");
 

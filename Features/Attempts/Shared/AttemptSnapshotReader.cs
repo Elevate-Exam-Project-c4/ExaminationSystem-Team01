@@ -25,6 +25,7 @@ internal sealed record AttemptCurrentQuestionReadModel(
     Guid QuestionId,
     string Text,
     Guid? SelectedOptionId,
+    int AnswerRevision,
     IReadOnlyList<AttemptQuestionOptionDto> Options
 );
 
@@ -51,6 +52,7 @@ internal static class AttemptSnapshotReader
                         q.QuestionId,
                         q.Text,
                         q.Answer != null ? q.Answer.SelectedChoiceId : (Guid?)null,
+                        q.Answer != null ? q.Answer.AnswerRevision : 0,
                         q.AttemptQuestionChoices
                             .OrderBy(c => c.OrderIndex)
                             .Select(c => new AttemptQuestionOptionDto(
