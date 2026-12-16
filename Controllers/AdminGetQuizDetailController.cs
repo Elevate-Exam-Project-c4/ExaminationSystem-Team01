@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Features.Quizzes.AdminGetQuizDetail.Controllers;
+namespace exam_system.Controllers;
 
 [ApiController]
 [Authorize(Roles = AppRoles.Admin)]
