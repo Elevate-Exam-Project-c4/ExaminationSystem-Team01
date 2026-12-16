@@ -52,8 +52,12 @@ namespace exam_system.Features.ReviewAttempt.Handlers
                 return RequestResponse<AttemptReviewDto>.Fail(AnswerQuestionErrors.AttemptNotActive);
 
             // 3.2 Validate attempt deadline
-            if (attempt.Data.Deadline < DateTime.Now)
+            var now = DateTime.UtcNow;
+
+            if (attempt.Data.Deadline <= now)
+            {
                 return RequestResponse<AttemptReviewDto>.Fail(AnswerQuestionErrors.DeadlineExpired);
+            }
 
             var allAttemptquestions = await _mediator.Send(new GetAllAttemptQuestionsQuery(request.attemptId) , cancellationToken);
             if(!allAttemptquestions.Success)
@@ -63,7 +67,7 @@ namespace exam_system.Features.ReviewAttempt.Handlers
                 .ToDictionary(x => x.QuestionId, x => x.index);
 
             var allAttemptanswers = await _mediator.Send(new GetAllAtemptAnswersQuery(request.attemptId), cancellationToken);
-            if (!allAttemptquestions.Success)
+            if (!allAttemptanswers.Success)
                 return RequestResponse<AttemptReviewDto>.Fail(allAttemptanswers.Errors.ToArray());
             var allAttemptanswerIDs = allAttemptanswers.Data
                 .Select(aq => aq.QuestionId);
@@ -71,7 +75,7 @@ namespace exam_system.Features.ReviewAttempt.Handlers
             var finalQuestionReview = new List<AttemptQuestionReviewDto>();
             foreach (var questionId in allAttemptquestionIDs.Keys)
             {
-                finalQuestionReview.Append(new AttemptQuestionReviewDto()
+                finalQuestionReview.Add(new AttemptQuestionReviewDto()
                 {
                     QuestionId = questionId,
                     QuestionNumber = allAttemptquestionIDs[questionId] + 1,
