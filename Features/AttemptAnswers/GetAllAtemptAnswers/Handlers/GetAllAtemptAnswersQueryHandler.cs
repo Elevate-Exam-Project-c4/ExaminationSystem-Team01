@@ -22,7 +22,9 @@ namespace exam_system.Features.AttemptAnswers.GetAllAtemptAnswers.Handlers
                 return RequestResponse<List<GetAllAtemptAnswersDTO>>.Fail(AnswerQuestionErrors.InvalidAttemptId);
 
             var attemptAnswers = await _repository.GetAll()
-                .Where(aq => aq.AttemptId == request.attemptId && aq.SelectedChoiceId != Guid.Empty)
+                .Where(aq => aq.AttemptId == request.attemptId &&
+                             aq.SelectedChoiceId.HasValue &&
+                             aq.SelectedChoiceId.Value != Guid.Empty)
                 .Select(aq => new GetAllAtemptAnswersDTO
                 {
                     AttemptId = aq.AttemptId,
