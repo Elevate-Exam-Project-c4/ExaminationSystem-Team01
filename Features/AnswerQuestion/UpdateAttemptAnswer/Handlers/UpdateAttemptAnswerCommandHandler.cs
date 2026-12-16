@@ -1,4 +1,4 @@
-﻿using exam_system.Domain.Entities.Examination_Assessment;
+using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Features.AnswerQuestion.Errors;
 using exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Commands;
 using exam_system.Features.AnswerQuestion.UpdateAttemptAnswer.Commands;
@@ -30,7 +30,9 @@ namespace exam_system.Features.AnswerQuestion.UpdateAttemptAnswer.Handlers
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.QuestionNotFound);
             }
 
-            isExist.SelectedChoiceId = request.selectedChoiceId;
+            isExist.SelectedChoiceId = request.selectedChoiceId == Guid.Empty ? null : request.selectedChoiceId;
+            isExist.AnswerRevision++;
+            isExist.AnsweredAt = DateTime.UtcNow;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);
         }
