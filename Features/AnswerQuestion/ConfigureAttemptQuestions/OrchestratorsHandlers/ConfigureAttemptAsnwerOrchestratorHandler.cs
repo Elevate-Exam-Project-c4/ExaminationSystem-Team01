@@ -15,6 +15,7 @@ using exam_system.Features.QuizAttempts.GetQuizAttemptById.Queries;
 using exam_system.Features.Quizzes.AdminGetQuizDetail.Queries;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.IdentityModel.Abstractions;
 
 namespace exam_system.Features.AnswerQuestion.ConfigureAttemptQuestions.OrchestratorsHandlers
 {
@@ -49,15 +50,19 @@ namespace exam_system.Features.AnswerQuestion.ConfigureAttemptQuestions.Orchestr
             // 3.1 Validate attempt status
             if (attempt.Data.Status != AttemptStatus.InProgress)
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.AttemptNotActive);
-
+            var now = DateTime.UtcNow;
             // 3.2 Validate attempt deadline
-            if (attempt.Data.Deadline < DateTime.Now)
+            if (attempt.Data.Deadline <= now)
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.DeadlineExpired);
 
-            if (request.selectedChoiceId != Guid.Empty)
+            if (request.selectedChoiceId is Guid choiceId)
             {
-                var isValidChoice = await _mediator.Send(new GetAttemptQuestionChoiceByIdQuery(request.attemptId, request.questionId, request.selectedChoiceId), cancellationToken);
-                if(!isValidChoice.Success)
+                if (choiceId == Guid.Empty)
+                {
+                    return RequestResponse<bool>.Fail(AnswerQuestionErrors.InvalidSelectedChoice);
+                }
+                var isValidChoice = await _mediator.Send(new GetAttemptQuestionChoiceByIdQuery(request.attemptId, request.questionId, choiceId), cancellationToken);
+                if (!isValidChoice.Success)
                     return RequestResponse<bool>.Fail(isValidChoice.Errors.ToArray());
             }
 
@@ -73,11 +78,14 @@ namespace exam_system.Features.AnswerQuestion.ConfigureAttemptQuestions.Orchestr
             if(attempt.Data.AttemptId != question.Data.AttemptId)
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.AttemptNotOwned);
 
+            if(question.Data.OrderIndex != attempt.Data.CurrentQuestionIndex)
+                return RequestResponse<bool>.Fail(AnswerQuestionErrors.InvalidQuestionId);
+
             var questionAnswer = await _mediator.Send(new GetAttemptAnswerByIdQuery(request.attemptId , request.questionId), cancellationToken);
             if (!questionAnswer.Success)
                 return RequestResponse<bool>.Fail(questionAnswer.Errors.ToArray());
 
-            if(questionAnswer.Data.QuestionId != Guid.Empty && questionAnswer.Data.AttemptId != Guid.Empty)
+            if(questionAnswer.Data is not null)
             {
                 var isUpdated = await _mediator.Send(new UpdateAttemptAnswerCommand(request.attemptId, request.questionId, request.selectedChoiceId), cancellationToken);
                 if(!isUpdated.Success)

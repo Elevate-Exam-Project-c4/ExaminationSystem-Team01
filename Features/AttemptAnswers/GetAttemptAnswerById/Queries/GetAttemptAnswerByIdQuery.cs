@@ -4,7 +4,7 @@ using MediatR;
 
 namespace exam_system.Features.AttemptAnswers.GetAttemptAnswerById.Queries
 {
-    public record GetAttemptAnswerByIdQuery(Guid attemptId, Guid questionId) : IRequest<RequestResponse<AttemptAnswerDTO>>
+    public record GetAttemptAnswerByIdQuery(Guid attemptId, Guid questionId) : IRequest<RequestResponse<AttemptAnswerDTO?>>
     {
     }
 }

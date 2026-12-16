@@ -5,7 +5,7 @@ using MediatR;
 
 namespace exam_system.Features.AttemptQuestionChoice.GetAttemptQuestionChoiceById.Queries
 {
-    public record GetAttemptQuestionChoiceByIdQuery(Guid attemptId, Guid questionId , Guid ChoiceId) : IRequest<RequestResponse<AttemptQuestionChoiceDTO>>
+    public record GetAttemptQuestionChoiceByIdQuery(Guid attemptId, Guid questionId , Guid ChoiceId) : IRequest<RequestResponse<bool>>
     {
     }
 }

@@ -2,11 +2,13 @@
 using exam_system.Features.AnswerQuestion.ConfigureAttemptQuestions.ViewModels;
 using exam_system.Features.Shared.Results;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace exam_system.Controllers
 {
+    [Authorize(Roles = "Student")]
     [Route("api/[controller]")]
     [ApiController]
     public class AnswerQuestionController : ControllerBase

@@ -4,6 +4,6 @@
     {
         public Guid AttemptId { get; set; }
         public Guid QuestionId { get; set; }
-        //public int OrderIndex { get; set; }
+        public int OrderIndex { get; set; }
     }
 }
