@@ -71,6 +71,10 @@ namespace exam_system.Features.AnswerQuestion.Errors
             Error.Validation(
                 "AnswerQuestion.InvalidAttemptId",
                 "The attempt ID is invalid.");
+        public static readonly Error InvalidAnswer =
+            Error.Validation(
+                "AnswerQuestion.InvalidAnswer",
+                "The Answer is invalid.");
 
         // 409 - Idempotency / duplicate request conflicts
 

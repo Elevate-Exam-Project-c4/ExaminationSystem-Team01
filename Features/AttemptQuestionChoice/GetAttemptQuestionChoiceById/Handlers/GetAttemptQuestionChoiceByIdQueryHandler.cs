@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.AttemptQuestionChoice.GetAttemptQuestionChoiceById.Handlers
 {
-    public class GetAttemptQuestionChoiceByIdQueryHandler : IRequestHandler<GetAttemptQuestionChoiceByIdQuery, RequestResponse<AttemptQuestionChoiceDTO>>
+    public class GetAttemptQuestionChoiceByIdQueryHandler : IRequestHandler<GetAttemptQuestionChoiceByIdQuery, RequestResponse<bool>>
     {
         private readonly IGenericRepository<Domain.Entities.Examination_Assessment.AttemptQuestionChoice> _repository;
         public GetAttemptQuestionChoiceByIdQueryHandler(IGenericRepository<Domain.Entities.Examination_Assessment.AttemptQuestionChoice> repository)
@@ -17,24 +17,16 @@ namespace exam_system.Features.AttemptQuestionChoice.GetAttemptQuestionChoiceByI
             _repository = repository;
         }
 
-        public async Task<RequestResponse<AttemptQuestionChoiceDTO>> Handle(GetAttemptQuestionChoiceByIdQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<bool>> Handle(GetAttemptQuestionChoiceByIdQuery request, CancellationToken cancellationToken)
         {
             var attemptQuestionChoice = await _repository.GetAll()
-                .Where(aq => aq.AttemptId == request.attemptId && aq.QuestionId == request.questionId && aq.ChoiceId == request.ChoiceId)
-                .FirstOrDefaultAsync(cancellationToken);
+                .AnyAsync(aq => aq.AttemptId == request.attemptId && aq.QuestionId == request.questionId && aq.ChoiceId == request.ChoiceId , cancellationToken);
 
-            if (attemptQuestionChoice is null)
+            if (!attemptQuestionChoice)
             {
-                return RequestResponse<AttemptQuestionChoiceDTO>.Fail(QuestionErrors.NotFound(request.questionId));
+                return RequestResponse<bool>.Fail(QuestionErrors.NotFound(request.questionId));
             }
-            var DTO = new AttemptQuestionChoiceDTO
-            {
-                QuestionId = attemptQuestionChoice.QuestionId,
-                AttemptId = attemptQuestionChoice.AttemptId,
-                ChoiceId = attemptQuestionChoice.ChoiceId
-            };
-
-            return RequestResponse<AttemptQuestionChoiceDTO>.OK(DTO);
+            return RequestResponse<bool>.OK(true);
         }
     }
 }

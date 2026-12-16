@@ -20,10 +20,9 @@ namespace exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Handlers
         public async Task<RequestResponse<bool>> Handle(SaveAttemptAnswerCommand request, CancellationToken cancellationToken)
         {
             var isExist = await _repository.GetAllAsNoTracking()
-                .Where(aa => aa.QuestionId == request.questionId && aa.AttemptId == request.attemptId)
-                .FirstOrDefaultAsync(cancellationToken);
+                .AnyAsync(aa => aa.QuestionId == request.questionId && aa.AttemptId == request.attemptId , cancellationToken);
 
-            if(isExist is not null)
+            if(!isExist)
             {
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.QuestionAlreadyHasAnswer);
             }
@@ -32,7 +31,7 @@ namespace exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Handlers
                 QuestionId = request.questionId,
                 AttemptId = request.attemptId,
                 SelectedChoiceId = request.selectedChoiceId,
-                AnsweredAt = DateTime.Now
+                AnsweredAt = DateTime.UtcNow
             });
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);

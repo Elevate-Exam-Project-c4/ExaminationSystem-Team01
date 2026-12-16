@@ -16,5 +16,6 @@ namespace exam_system.Domain.Entities.Examination_Assessment
         public AttemptQuestion AttemptQuestion { get; set; } = null!;
 
         public AttemptQuestionChoice? SelectedChoice { get; set; }
+
     }
 }

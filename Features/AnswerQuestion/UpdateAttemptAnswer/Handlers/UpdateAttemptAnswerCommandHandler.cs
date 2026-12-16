@@ -31,6 +31,8 @@ namespace exam_system.Features.AnswerQuestion.UpdateAttemptAnswer.Handlers
             }
 
             isExist.SelectedChoiceId = request.selectedChoiceId;
+            isExist.AnsweredAt = DateTime.UtcNow;
+
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);
         }

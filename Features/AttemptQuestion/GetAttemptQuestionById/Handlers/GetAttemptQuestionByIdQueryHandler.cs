@@ -19,19 +19,19 @@ namespace exam_system.Features.AttemptQuestion.GetAttemptQuestionById.Handlers
         {
             var attemptQuestion = await _repository.GetAll()
                 .Where(aq => aq.AttemptId == request.attemptId && aq.QuestionId == request.questionId)
+                .Select(aq => new AttemptQuestionDTO
+                {
+                    QuestionId = aq.QuestionId,
+                    AttemptId =  aq.AttemptId,
+                    OrderIndex = aq.OrderIndex
+                })
                 .FirstOrDefaultAsync(cancellationToken);
 
             if(attemptQuestion is null)
             {
                 return RequestResponse<AttemptQuestionDTO>.Fail(QuestionErrors.NotFound(request.questionId));
             }
-            var DTO = new AttemptQuestionDTO()
-            {
-                QuestionId = attemptQuestion.QuestionId,
-                AttemptId = attemptQuestion.AttemptId
-            };
-
-            return RequestResponse<AttemptQuestionDTO>.OK(DTO);
+            return RequestResponse<AttemptQuestionDTO>.OK(attemptQuestion);
         }
     }
 }

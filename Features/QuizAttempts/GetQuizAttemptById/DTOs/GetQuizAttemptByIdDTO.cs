@@ -8,5 +8,6 @@ namespace exam_system.Features.QuizAttempts.GetQuizAttemptById.DTOs
         public Guid AttemptId { get; set; }
         public AttemptStatus Status { get; set; }
         public DateTime Deadline { get; set; }
+        public int CurrentQuestionIndex { get; set; }
     }
 }

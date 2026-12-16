@@ -22,17 +22,19 @@ namespace exam_system.Features.QuizAttempts.GetQuizAttemptById.Handlers
                 return RequestResponse<GetQuizAttemptByIdDTO>.Fail(AnswerQuestionErrors.InvalidAttemptId);
             var attempt = await _repository.GetAll()
                 .Where(a => a.Id == request.attemptId)
+                .Select(a => new GetQuizAttemptByIdDTO
+                {
+                    AttemptId = a.Id,
+                    StudentId = a.StudentId,
+                    Status = a.Status,
+                    Deadline = a.Deadline,
+                    CurrentQuestionIndex = a.CurrentQuestionIndex,
+                    NavigationVersion = a.NavigationVersion
+                })
                 .FirstOrDefaultAsync(cancellationToken);
             if(attempt is null)
                 return RequestResponse<GetQuizAttemptByIdDTO>.Fail(AnswerQuestionErrors.AttemptNotFound);
-            var DTO = new GetQuizAttemptByIdDTO
-            {
-                AttemptId = attempt.Id,
-                StudentId = attempt.StudentId,
-                Status = attempt.Status,
-                Deadline = attempt.Deadline
-            };
-            return RequestResponse<GetQuizAttemptByIdDTO>.OK(DTO);
+            return RequestResponse<GetQuizAttemptByIdDTO>.OK(attempt);
         }
     }
 }

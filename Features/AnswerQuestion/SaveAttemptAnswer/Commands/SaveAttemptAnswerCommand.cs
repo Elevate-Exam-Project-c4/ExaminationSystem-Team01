@@ -3,7 +3,7 @@ using MediatR;
 
 namespace exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Commands
 {
-    public record SaveAttemptAnswerCommand(Guid attemptId , Guid questionId , Guid selectedChoiceId) : IRequest<RequestResponse<bool>>
+    public record SaveAttemptAnswerCommand(Guid attemptId , Guid questionId , Guid? selectedChoiceId) : IRequest<RequestResponse<bool>>
     {
     }
 }

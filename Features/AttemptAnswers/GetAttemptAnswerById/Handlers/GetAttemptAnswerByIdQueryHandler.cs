@@ -1,4 +1,5 @@
-﻿using exam_system.Features.AttemptAnswers.GetAttemptAnswerById.DTOs;
+﻿using exam_system.Domain.Entities.Examination_Assessment;
+using exam_system.Features.AttemptAnswers.GetAttemptAnswerById.DTOs;
 using exam_system.Features.AttemptAnswers.GetAttemptAnswerById.Queries;
 using exam_system.Features.Questions;
 using exam_system.Features.Shared.Results;
@@ -8,37 +9,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.AttemptAnswers.GetAttemptAnswerById.Handlers
 {
-    public class GetAttemptAnswerByIdQueryHandler : IRequestHandler<GetAttemptAnswerByIdQuery, RequestResponse<AttemptAnswerDTO>>
+    public class GetAttemptAnswerByIdQueryHandler : IRequestHandler<GetAttemptAnswerByIdQuery, RequestResponse<AttemptAnswerDTO?>>
     {
-        private readonly IGenericRepository<Domain.Entities.Examination_Assessment.AttemptAnswer> _repository;
+        private readonly IGenericRepository<AttemptAnswer> _repository;
         public GetAttemptAnswerByIdQueryHandler(IGenericRepository<Domain.Entities.Examination_Assessment.AttemptAnswer> repository)
         {
             _repository = repository;
         }
 
-        public async Task<RequestResponse<AttemptAnswerDTO>> Handle(GetAttemptAnswerByIdQuery request, CancellationToken cancellationToken)
+        public async Task<RequestResponse<AttemptAnswerDTO?>> Handle(GetAttemptAnswerByIdQuery request, CancellationToken cancellationToken)
         {
-            var attemptQuestion = await _repository.GetAll()
+            var attemptAnswer = await _repository.GetAll()
                 .Where(aq => aq.AttemptId == request.attemptId && aq.QuestionId == request.questionId)
+                .Select(aa => new AttemptAnswerDTO
+                {
+                    AttemptId = aa.AttemptId,
+                    QuestionId = aa.QuestionId
+                })
                 .FirstOrDefaultAsync(cancellationToken);
 
 
-            if (attemptQuestion is null)
+            if (attemptAnswer is null)
             {
-                var failDTO = new AttemptAnswerDTO()
-                {
-                    QuestionId = Guid.Empty,
-                    AttemptId = Guid.Empty
-                };
-                return RequestResponse<AttemptAnswerDTO>.Fail(QuestionErrors.NotFound(request.questionId));
+                return RequestResponse<AttemptAnswerDTO?>.OK(null);
             }
-            var successDTO = new AttemptAnswerDTO()
-            {
-                QuestionId = attemptQuestion.QuestionId,
-                AttemptId = attemptQuestion.AttemptId
-            };
-
-            return RequestResponse<AttemptAnswerDTO>.OK(successDTO);
+            return RequestResponse<AttemptAnswerDTO?>.OK(attemptAnswer);
         }
     }
 }
