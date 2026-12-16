@@ -63,7 +63,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.AddQuestionToQuiz.Orc
             }
 
             // check the order index of the question in the quiz
-            var quizQuestions = await _mediator.Send(new GetAllQuizQuestionsQuery(request.QuizId, new PaginationRequest()));
+            var quizQuestions = await _mediator.Send(new GetAllQuizQuestionsQuery(request.QuizId, new PaginationRequest()) ,cancellationToken);
             if(!quizQuestions.Success)
             {
                 return RequestResponse<bool>.Fail(quizQuestions.Errors.ToArray());

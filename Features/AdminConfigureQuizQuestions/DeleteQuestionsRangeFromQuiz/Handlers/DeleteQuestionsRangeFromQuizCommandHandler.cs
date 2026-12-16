@@ -20,6 +20,13 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionsRangeF
         }
         public async Task<RequestResponse<bool>> Handle(DeleteQuestionsRangeFromQuizCommand request, CancellationToken cancellationToken)
         {
+            if (request.questionIds == null ||
+                request.questionIds.Count == 0 ||
+                request.questionIds.Any(id => id == Guid.Empty) ||
+                request.questionIds.Distinct().Count() != request.questionIds.Count)
+            {
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
+            }
             var quizQuestions = await _quizQuestionRepository.GetAll()
                 .Where(q => q.QuizId == request.quizId && request.questionIds.Contains(q.QuestionId))
                 .ToListAsync(cancellationToken);
@@ -28,7 +35,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.DeleteQuestionsRangeF
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
             _quizQuestionRepository.DeleteRange(quizQuestions);
-            //await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return RequestResponse<bool>.OK(true);
         }
     }

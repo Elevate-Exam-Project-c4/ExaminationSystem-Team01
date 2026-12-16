@@ -9,6 +9,7 @@ using exam_system.Features.AdminConfigureQuizQuestions.Errors;
 using exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.Queries;
 using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Commands;
 using exam_system.Features.AdminConfigureQuizQuestions.ReOrderQuizQuestions.Orchestrators;
+using exam_system.Features.AdminConfigureQuizQuestions.ValidateQuestionIds.Queries;
 using exam_system.Features.Quizzes.AdminGetQuizDetail.Queries;
 using exam_system.Features.Quizzes.IsQuizLockedService.Queries;
 using exam_system.Features.Shared.Results;
@@ -44,6 +45,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
             {
                 return RequestResponse<bool>.Fail(quiz.Errors.ToArray());
             }
+            if (quiz.Data)
+            {
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.QuizIsLocked);
+            }
             if (request.questionIds == null)
             {
                 return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
@@ -53,20 +58,34 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.ConfigureQuizQuestion
                 var result = await _mediator.Send(new ClearQuizQuestionsOrchestrator(request.quizId), cancellationToken);
                 if(!result.Success)
                 {
-                    return RequestResponse<bool>.Fail(QuizQuestionErrors.ClearQuizQuestionsFailed);
+                    return RequestResponse<bool>.Fail(result.Errors.ToArray());
                 }
                 return RequestResponse<bool>.OK(true);
             }
-            if (request.questionIds.Distinct().Count() != request.questionIds.Count)
+            if (request.questionIds.Distinct().Count() != request.questionIds.Count || request.questionIds.Any(q => q == Guid.Empty))
             {
                 return RequestResponse<bool>.Fail(
                     QuizQuestionErrors.InvalidQuestions
                 );
             }
+
             var existingQuestions = await _mediator.Send(new GetAllQuizQuestionIDsWithOutPaginationQuery(request.quizId), cancellationToken);
             if(!existingQuestions.Success)
             {
                 return RequestResponse<bool>.Fail(existingQuestions.Errors.ToArray());
+            }
+            // Validate that all requested questions exist
+            var validationResult = await _mediator.Send(new ValidateQuestionIdsQuery(request.questionIds),cancellationToken);
+
+            if (!validationResult.Success)
+            {
+                return RequestResponse<bool>.Fail(validationResult.Errors.ToArray());
+            }
+
+            // Check if all requested IDs exist
+            if (validationResult.Data.Count != request.questionIds.Count)
+            {
+                return RequestResponse<bool>.Fail(QuizQuestionErrors.InvalidQuestions);
             }
 
             await _unitOfWork.BeginTransactionAsync(cancellationToken);

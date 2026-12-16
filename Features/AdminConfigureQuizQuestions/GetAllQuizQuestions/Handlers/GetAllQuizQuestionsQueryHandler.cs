@@ -32,12 +32,7 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.GetAllQuizQuestions.H
                     QuizId = qq.QuizId,
                     OrderIndex = qq.OrderIndex
                 })
-                .ToPagedResultAsync(request.Pagination);
-
-            //if(quizQuestions.Items.Count == 0)
-            //{
-            //    return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.Fail(QuizQuestionErrors.QuizOrQuestionNotFound);
-            //}
+                .ToPagedResultAsync(request.Pagination , cancellationToken);
             return RequestResponse<PaginatedResult<GetAllQuizQuestionsDTO>>.OK(quizQuestions);
         }
     }
