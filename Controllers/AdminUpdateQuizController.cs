@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Features.Quizzes.AdminUpdateQuiz.Controllers;
+namespace exam_system.Controllers;
 
 [ApiController]
 [Authorize(Roles = AppRoles.Admin)]
@@ -20,11 +20,9 @@ public class AdminUpdateQuizController : ControllerBase
     [HttpPut]
     public async Task<IActionResult> UpdateQuiz([FromRoute] Guid quizId, [FromBody] UpdateQuizRequestViewModel request, CancellationToken cancellationToken)
     {
-        RequestResponse result = await _mediator.Send(new UpdateQuizCommand(quizId, request.ToDto()), cancellationToken);
+        var result = await _mediator.Send(new UpdateQuizCommand(quizId, request.ToDto()), cancellationToken);
 
-        var response = result.Success
-            ? EndPointResponse.OK(200, "Quiz updated successfully.")
-            : EndPointResponse.Fail(ResultMapper.GetFailureStatusCode(result.Errors), "Request failed", ResultMapper.MapErrors(result.Errors));
+        var response = ResultMapper.Map(result, successMessage: "Quiz updated successfully.");
 
         return StatusCode(response.StatusCode, response);
     }

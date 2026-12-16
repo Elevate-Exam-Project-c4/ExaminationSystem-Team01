@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Features.Attempts.StartAttempt.Controllers;
+namespace exam_system.Controllers;
 
 [ApiController]
 [Authorize(Roles = AppRoles.Student)]

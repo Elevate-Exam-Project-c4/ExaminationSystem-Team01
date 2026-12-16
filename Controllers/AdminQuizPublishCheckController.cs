@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Features.Quizzes.AdminQuizPublishCheck.Controllers;
+namespace exam_system.Controllers;
 
 [ApiController]
 [Authorize(Roles = AppRoles.Admin)]
@@ -25,13 +25,9 @@ public sealed class AdminQuizPublishCheckController : ControllerBase
     {
         var result = await _mediator.Send(new GetQuizReadinessQuery(quizId), cancellationToken);
 
-        var response = result.Success
-            ? EndPointResponse<QuizReadinessResultViewModel>.OK(
-                QuizReadinessResultViewModel.FromDto(result.Data), 200,
-                result.Data.IsReady ? "Quiz is ready to be published." : "Quiz is not ready to be published.")
-            
-            : EndPointResponse<QuizReadinessResultViewModel>.Fail( 
-                ResultMapper.GetFailureStatusCode(result.Errors), "Request failed", ResultMapper.MapErrors(result.Errors));
+        var message = result.Success && result.Data.IsReady ? "Quiz is ready to be published." : "Quiz is not ready to be published.";
+
+        var response = ResultMapper.Map(result, QuizReadinessResultViewModel.FromDto, successMessage: message);
 
         return StatusCode(response.StatusCode, response);
     }
