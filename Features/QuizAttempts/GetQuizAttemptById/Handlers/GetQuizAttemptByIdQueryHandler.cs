@@ -28,8 +28,7 @@ namespace exam_system.Features.QuizAttempts.GetQuizAttemptById.Handlers
                     StudentId = a.StudentId,
                     Status = a.Status,
                     Deadline = a.Deadline,
-                    CurrentQuestionIndex = a.CurrentQuestionIndex,
-                    NavigationVersion = a.NavigationVersion
+                    CurrentQuestionIndex = a.CurrentQuestionIndex
                 })
                 .FirstOrDefaultAsync(cancellationToken);
             if(attempt is null)

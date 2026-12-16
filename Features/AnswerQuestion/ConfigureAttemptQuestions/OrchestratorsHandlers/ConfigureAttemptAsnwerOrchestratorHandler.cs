@@ -55,13 +55,16 @@ namespace exam_system.Features.AnswerQuestion.ConfigureAttemptQuestions.Orchestr
             if (attempt.Data.Deadline <= now)
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.DeadlineExpired);
 
-            if (!request.selectedChoiceId.HasValue || request.selectedChoiceId.Value == Guid.Empty)
+            if (request.selectedChoiceId is Guid choiceId)
             {
-                return RequestResponse<bool>.Fail(AnswerQuestionErrors.InvalidAnswer);
+                if (choiceId == Guid.Empty)
+                {
+                    return RequestResponse<bool>.Fail(AnswerQuestionErrors.InvalidSelectedChoice);
+                }
+                var isValidChoice = await _mediator.Send(new GetAttemptQuestionChoiceByIdQuery(request.attemptId, request.questionId, choiceId), cancellationToken);
+                if (!isValidChoice.Success)
+                    return RequestResponse<bool>.Fail(isValidChoice.Errors.ToArray());
             }
-            var isValidChoice = await _mediator.Send(new GetAttemptQuestionChoiceByIdQuery(request.attemptId, request.questionId, request.selectedChoiceId), cancellationToken);
-            if (!isValidChoice.Success)
-                return RequestResponse<bool>.Fail(isValidChoice.Errors.ToArray());
 
             // 4. Get AttemptQuestion by AttemptId and QuestionId
             var question = await _mediator.Send(new GetAttemptQuestionByIdQuery(request.attemptId , request.questionId) , cancellationToken);

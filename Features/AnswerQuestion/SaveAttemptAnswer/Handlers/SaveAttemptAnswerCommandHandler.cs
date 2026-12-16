@@ -24,7 +24,7 @@ namespace exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Handlers
             var isExist = await _repository.GetAllAsNoTracking()
                 .AnyAsync(aa => aa.QuestionId == request.questionId && aa.AttemptId == request.attemptId , cancellationToken);
 
-            if(!isExist)
+            if(isExist)
             {
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.QuestionAlreadyHasAnswer);
             }
@@ -39,7 +39,7 @@ namespace exam_system.Features.AnswerQuestion.SaveAttemptAnswer.Handlers
                 Id = questionSnapshotId.Value,
                 QuestionId = request.questionId,
                 AttemptId = request.attemptId,
-                SelectedChoiceId = request.selectedChoiceId,
+                SelectedChoiceId = request.selectedChoiceId == Guid.Empty ? null : request.selectedChoiceId,
                 AnsweredAt = DateTime.UtcNow
             });
             await _unitOfWork.SaveChangesAsync(cancellationToken);

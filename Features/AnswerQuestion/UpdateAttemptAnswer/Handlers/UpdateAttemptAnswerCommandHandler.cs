@@ -30,7 +30,7 @@ namespace exam_system.Features.AnswerQuestion.UpdateAttemptAnswer.Handlers
                 return RequestResponse<bool>.Fail(AnswerQuestionErrors.QuestionNotFound);
             }
 
-            isExist.SelectedChoiceId = request.selectedChoiceId;
+            isExist.SelectedChoiceId = request.selectedChoiceId == Guid.Empty ? null : request.selectedChoiceId;
             isExist.AnsweredAt = DateTime.UtcNow;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
