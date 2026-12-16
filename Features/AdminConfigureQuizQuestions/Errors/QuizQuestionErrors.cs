@@ -16,6 +16,10 @@ namespace exam_system.Features.AdminConfigureQuizQuestions.Errors
             Error.NotFound(
                 "QuizOrQuestion.NotFound",
                 "Quiz or question was not found.");
+        public static readonly Error QuestionNotFound =
+                Error.NotFound(
+                    "Question.NotFound",
+                    "question was not found.");
 
         // 409 - Resource exists but cannot be modified
         public static readonly Error QuizIsLocked =
