@@ -23,11 +23,7 @@ public sealed class AdminBrowseQuizzesController : ControllerBase
     {
         var result = await _mediator.Send(new BrowseQuizzesOrchestratorCommand(diplomaId, request.ToDto()), cancellationToken);
 
-        var response = result.Success
-            ? EndPointResponse<PaginatedResult<QuizListItemViewModel>>.OK(
-                QuizListItemViewModel.FromPagedDto(result.Data), 200 , "Quizzes retrieved successfully.")
-            : EndPointResponse<PaginatedResult<QuizListItemViewModel>>.Fail(
-                ResultMapper.GetFailureStatusCode(result.Errors), "Request failed", ResultMapper.MapErrors(result.Errors));
+        var response = ResultMapper.Map(result, QuizListItemViewModel.FromPagedDto, successMessage: "Quizzes retrieved successfully.");
 
         return StatusCode(response.StatusCode, response);
     }

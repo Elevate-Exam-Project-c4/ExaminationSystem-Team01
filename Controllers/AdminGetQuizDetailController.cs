@@ -25,9 +25,7 @@ public class AdminGetQuizDetailController : ControllerBase
     {
         var result = await _mediator.Send(new GetQuizDetailQuery(quizId), cancellationToken);
 
-        var response = result.Success 
-            ? EndPointResponse<QuizDetailViewModel>.OK(QuizDetailViewModel.FromDto(result.Data), 200 , "Quiz retrieved successfully.") 
-            : EndPointResponse<QuizDetailViewModel>.Fail(ResultMapper.GetFailureStatusCode(result.Errors), "Request failed", ResultMapper.MapErrors(result.Errors));
+        var response = ResultMapper.Map(result, QuizDetailViewModel.FromDto, successMessage: "Quiz retrieved successfully.");
 
         return StatusCode(response.StatusCode, response);
     }

@@ -1,7 +1,6 @@
 using exam_system.Common.Constants;
 using exam_system.Features.Quizzes.AdminPublishQuiz.Orchestrators;
 using exam_system.Features.Quizzes.AdminPublishQuiz.ViewModels;
-using exam_system.Features.Quizzes.AdminQuizPublishCheck.DTOs;
 using exam_system.Features.Quizzes.AdminQuizPublishCheck.ViewModels;
 using exam_system.Features.Shared.Results;
 using MediatR;
@@ -27,42 +26,29 @@ public sealed class AdminPublishQuizController : ControllerBase
     {
         var result = await _mediator.Send(new PublishQuizOrchestratorCommand(quizId), cancellationToken);
 
-        if (result.Success)
+        if (result.Success && result.Data.Readiness is { IsReady: false } readinessData)
         {
-            if (result.Data.Readiness is { IsReady: false } readinessData)
+            var checklistVm = QuizReadinessResultViewModel.FromDto(readinessData);
+            var failedErrors = ResultMapper.MapErrors(
+                readinessData.Checks.Where(c => !c.Passed).Select(c => Error.Conflict(c.Rule, c.Details ?? c.Description)).ToArray());
+
+            var notReadyResponse = new EndPointResponse<QuizReadinessResultViewModel>
             {
-                var checklistVm = QuizReadinessResultViewModel.FromDto(readinessData);
-                var failedErrors = readinessData.Checks.Where(c => !c.Passed)
-                    .Select(c => new EndpointError(
-                        Code: c.Rule,
-                        Description: c.Details ?? c.Description,
-                        Type: ErrorType.Conflict.ToString(),
-                        Field: null))
-                    .ToArray();
+                Success = false,
+                StatusCode = 409,
+                Message = "Quiz is not ready to be published.",
+                Data = checklistVm,
+                Errors = failedErrors
+            };
 
-                var notReadyResponse = new EndPointResponse<QuizReadinessResultViewModel>
-                {
-                    Success = false,
-                    StatusCode = 409,
-                    Message = "Quiz is not ready to be published.",
-                    Data = checklistVm,
-                    Errors = failedErrors
-                };
-
-                return StatusCode(notReadyResponse.StatusCode, notReadyResponse);
-            }
-
-            var publishData = result.Data.PublishResult!;
-            var okResponse = EndPointResponse<PublishQuizViewModel>.OK(PublishQuizViewModel.FromDto(publishData), 200,
-                publishData.AlreadyPublished ? "Quiz is already published." : "Quiz published successfully.");
-
-            return StatusCode(okResponse.StatusCode, okResponse);
+            return StatusCode(notReadyResponse.StatusCode, notReadyResponse);
         }
 
-        var failResponse = EndPointResponse<PublishQuizViewModel>.Fail(ResultMapper.GetFailureStatusCode(result.Errors),"Request failed",
-            ResultMapper.MapErrors(result.Errors));
+        var message = result.Success && result.Data.PublishResult!.AlreadyPublished ? "Quiz is already published." : "Quiz published successfully.";
 
-        return StatusCode(failResponse.StatusCode, failResponse);
+        var response = ResultMapper.Map(result, dto => PublishQuizViewModel.FromDto(dto.PublishResult!), successMessage: message);
+
+        return StatusCode(response.StatusCode, response);
     }
 }
 

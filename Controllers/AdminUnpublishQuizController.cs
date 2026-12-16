@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace exam_system.Features.Quizzes.AdminUnpublishQuiz.Controllers;
+namespace exam_system.Controllers;
 
 [ApiController]
 [Authorize(Roles = AppRoles.Admin)]
@@ -25,12 +25,9 @@ public sealed class AdminUnpublishQuizController : ControllerBase
     {
         var result = await _mediator.Send(new UnpublishQuizOrchestratorCommand(quizId), cancellationToken);
 
-        var response = result.Success 
-            ? EndPointResponse<UnpublishQuizViewModel>.OK( UnpublishQuizViewModel.FromDto(result.Data),200,
-                result.Data.AlreadyDraft ? "Quiz is already in draft status." : "Quiz unpublished successfully.")
-            
-            : EndPointResponse<UnpublishQuizViewModel>.Fail(ResultMapper.GetFailureStatusCode(result.Errors), "Request failed",
-                ResultMapper.MapErrors(result.Errors));
+        var message = result.Success && result.Data.AlreadyDraft ? "Quiz is already in draft status." : "Quiz unpublished successfully.";
+
+        var response = ResultMapper.Map(result, UnpublishQuizViewModel.FromDto, successMessage: message);
 
         return StatusCode(response.StatusCode, response);
     }
