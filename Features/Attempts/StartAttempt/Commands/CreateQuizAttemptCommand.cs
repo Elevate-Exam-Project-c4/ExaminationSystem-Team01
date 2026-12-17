@@ -4,5 +4,5 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.StartAttempt.Commands;
 
-public sealed record CreateQuizAttemptCommand(Guid StudentId, PublishedQuizForStartDto Quiz, IReadOnlyList<QuizQuestionSnapshotSourceDto> Questions)
+public sealed record CreateQuizAttemptCommand(Guid StudentId, PublishedQuizForStartDto Quiz, IReadOnlyList<QuizQuestionSnapshotSourceDto> Questions, DateTime StartTime)
     : IRequest<RequestResponse<Guid>>;

@@ -1,5 +1,5 @@
-﻿using exam_system.Common.Interfaces;
-using exam_system.Features.Attempts.SubmitAttempt.Commands;
+using exam_system.Common.Interfaces;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using exam_system.Features.Attempts.SubmitAttempt.DTOs;
 using exam_system.Features.Attempts.SubmitAttempt.Queries;
 using exam_system.Features.Shared.Results;
@@ -30,7 +30,7 @@ namespace exam_system.Features.Attempts.SubmitAttempt.Orchestrators
             }
 
            
-            var finalization = await _mediator.Send( new SubmitAttemptCommand(request.AttemptId, studentId), cancellationToken);
+            var finalization = await _mediator.Send( new FinalizeAttemptsCommand(request.AttemptId, studentId), cancellationToken);
 
             if (!finalization.Success)
             {

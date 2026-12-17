@@ -1,78 +1,46 @@
-﻿using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using MediatR;
 using Microsoft.Extensions.Options;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
 
-
-public  class AttemptDeadlineFinalizerJob : BackgroundService
+// Independent recurring recovery, registered once by the application host.
+public sealed class AttemptDeadlineFinalizerJob(
+    IServiceScopeFactory scopeFactory,
+    IOptions<AttemptFinalizerSettings> settings,
+    ILogger<AttemptDeadlineFinalizerJob> logger) : BackgroundService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly AttemptFinalizerSettings _settings;
-    private readonly ILogger<AttemptDeadlineFinalizerJob> _logger;
-
-    public AttemptDeadlineFinalizerJob( IServiceScopeFactory scopeFactory, IOptions<AttemptFinalizerSettings> settings,ILogger<AttemptDeadlineFinalizerJob> logger)
-    {
-        _scopeFactory = scopeFactory;
-        _settings = settings.Value;
-        _logger = logger;
-    }
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_settings.SweepIntervalSeconds));
-
-        do
-        {
-            await RunSweepAsync(stoppingToken);
-        }
-        while (await WaitForNextTickAsync(timer, stoppingToken));
-    }
-
-    private async Task RunSweepAsync(CancellationToken stoppingToken)
-    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(settings.Value.SweepIntervalSeconds));
         try
         {
-            using var scope = _scopeFactory.CreateScope();
-            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-
-            var result = await mediator.Send(new FinalizeOverdueAttemptsOrchestrator(), stoppingToken);
-
-            if (!result.Success)
+            do
             {
-                _logger.LogError("Deadline sweep failed: {Errors}", string.Join("; ", result.Errors.Select(e => $"{e.Code}: {e.Description}")));
-                return;
+                try
+                {
+                    using var scope = scopeFactory.CreateScope();
+                    var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                    var result = await mediator.Send(new FinalizeAttemptsCommand(), stoppingToken);
+                    if (!result.Success)
+                        logger.LogError("Deadline sweep failed: {Errors}", string.Join("; ", result.Errors.Select(e => e.Code)));
+                    else if (result.Data > 0)
+                        logger.LogInformation("Deadline sweep finalized {Count} attempts.", result.Data);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Deadline sweep failed; the next sweep will retry.");
+                }
             }
-
-            if (result.Data.ExaminedAttempts > 0)
-            {
-                _logger.LogInformation(
-                    "Deadline sweep examined {Examined} overdue attempts: {Finalized} finalized, {Already} already finalized, {Failed} failed.",
-                    result.Data.ExaminedAttempts,
-                    result.Data.FinalizedAttempts,
-                    result.Data.AlreadyFinalizedAttempts,
-                    result.Data.FailedAttempts);
-            }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // The host is stopping; the next start recovers whatever is still overdue.
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Deadline sweep threw an unexpected exception.");
-        }
-    }
-
-    private static async Task<bool> WaitForNextTickAsync(PeriodicTimer timer, CancellationToken stoppingToken)
-    {
-        try
-        {
-            return await timer.WaitForNextTickAsync(stoppingToken);
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
+            // Normal shutdown.
         }
     }
 }

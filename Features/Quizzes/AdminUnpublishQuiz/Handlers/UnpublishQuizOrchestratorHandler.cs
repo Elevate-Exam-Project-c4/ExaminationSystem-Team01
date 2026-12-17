@@ -1,5 +1,5 @@
 using exam_system.Domain.Enums;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Orchestrators;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Commands;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.DTOs;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Enums;
@@ -24,7 +24,7 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
 
     public async Task<RequestResponse<UnpublishQuizResultDto>> Handle(UnpublishQuizOrchestratorCommand request, CancellationToken cancellationToken)
     {
-        var finalizeResult = await _mediator.Send(new FinalizeOverdueAttemptsOrchestrator(), cancellationToken);
+        var finalizeResult = await _mediator.Send(new FinalizeExpiredQuizAttemptsCommand(request.QuizId), cancellationToken);
         if (!finalizeResult.Success)
         {
             return RequestResponse<UnpublishQuizResultDto>.Fail([.. finalizeResult.Errors]);

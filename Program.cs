@@ -67,19 +67,15 @@ builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
 #region finalizeop
 builder.Services.AddOptions<AttemptFinalizerSettings>()
-.Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
-.Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
-"AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
-.Validate(o => o.BatchSize is > 0 and <= 1000,
-"AttemptFinalizer:BatchSize must be between 1 and 1000 attempts per sweep.")
-.Validate(o => o.WarnAfterFailures is > 0 and <= 100,
-"AttemptFinalizer:WarnAfterFailures must be between 1 and 100 failed tries before it starts warning.")
-.Validate(o => o.MaxRetryBackoffMinutes is > 0 and <= 1440,
-"AttemptFinalizer:MaxRetryBackoffMinutes must be between 1 and 1440 minutes.")
-.ValidateOnStart();
+    .Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
+    .Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
+        "AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
+    .ValidateOnStart();
 
 #endregion
 
+builder.Services.AddSingleton<DelayedAttemptFinalizerJob>();
+builder.Services.AddHostedService<DelayedAttemptFinalizerJob>(sp => sp.GetRequiredService<DelayedAttemptFinalizerJob>());
 builder.Services.AddHostedService<AttemptDeadlineFinalizerJob>();
 
 var app = builder.Build();
