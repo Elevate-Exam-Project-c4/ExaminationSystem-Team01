@@ -1,4 +1,7 @@
 using System.Data.Common;
+using System.Security.Claims;
+using exam_system.Persistence.Implementation;
+using exam_system.Features.Quizzes.AdminUnpublishQuiz.Orchestrators;
 using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.ContentManagement;
 using exam_system.Domain.Entities.Enroll;
@@ -23,11 +26,11 @@ using Microsoft.Extensions.Options;
 var name = "Amr_Finalization_Test_" + Guid.NewGuid().ToString("N");
 var conn = $"Server=localhost;Database={name};Integrated Security=True;TrustServerCertificate=True";
 var spy = new SqlSpy();
-var currentUser = new TestCurrentUser();
+var http = new HttpContextAccessor();
 var svc = new ServiceCollection();
 svc.AddLogging(x => x.AddConsole().SetMinimumLevel(LogLevel.Warning));
-svc.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
-svc.AddSingleton<ICurrentUserService>(currentUser);
+svc.AddSingleton<IHttpContextAccessor>(http);
+svc.AddScoped<ICurrentUserService, CurrentUserService>();
 svc.AddDbContext<AppDbContext>(opts => opts.UseSqlServer(conn).AddInterceptors(spy));
 svc.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
 svc.AddScoped<IUnitOfWork,UnitOfWork>();
@@ -57,6 +60,17 @@ async Task<T> Send<T>(IRequest<T> req)
 {
     using var scope = provider.CreateScope();
     return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(req, ct);
+}
+async Task<T> SendAsStudent<T>(IRequest<T> request, Guid studentId)
+{
+    var previous = http.HttpContext;
+    http.HttpContext = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, studentId.ToString())], "SmokeTest"))
+    };
+    try { return await Send(request); }
+    finally { http.HttpContext = previous; }
 }
 async Task WaitUntil(Func<Task<bool>> check)
 {
@@ -121,36 +135,36 @@ try
         await db.SaveChangesAsync(ct);
     }
     await delayed.StartAsync(ct);
-    currentUser.UserId=students[0].Id.ToString();
-    var start=await Send(new StartAttemptOrchestratorCommand(quiz.Id));
+    var start=await SendAsStudent(new StartAttemptOrchestratorCommand(quiz.Id), students[0].Id);
     Check(start.Success && start.Data.IsNewAttempt,"Start creates attempt without calling global finalization");
     var started=await Read(start.Data.AttemptId);
     Check(started.Deadline-started.StartTime == TimeSpan.FromMinutes(1) && started.Status==AttemptStatus.InProgress,"Start persists duration-based UTC deadline");
     Check((await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Start does not sweep other students");
-    var resume=await Send(new StartAttemptOrchestratorCommand(quiz.Id));
+    var resume=await SendAsStudent(new StartAttemptOrchestratorCommand(quiz.Id),students[0].Id);
     Check(resume.Success && !resume.Data.IsNewAttempt && resume.Data.AttemptId==started.Id,"Start resumes same attempt");
     spy.Reset();
-    var manual=await Send(new SubmitAttemptOrchestrator(started.Id));
+    var manual=await SendAsStudent(new SubmitAttemptOrchestrator(started.Id),students[0].Id);
     var manualCommands=spy.Count;
     Check(manual.Success && manual.Data.Status==AttemptStatus.Submitted && manual.Data.Score==0 && !manual.Data.Passed,"Manual Submit finalizes immediately and returns summary");
     Check(manualCommands==2,$"Manual Submit uses two SQL commands (update + summary): {manualCommands}");
     Check((await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Manual Submit does not sweep other students");
-    var wrong=await Send(new FinalizeAttemptsCommand(future.Id,students[0].Id));
+    var wrong=await SendAsStudent(new SubmitAttemptOrchestrator(future.Id),students[0].Id);
     Check(!wrong.Success && wrong.Errors[0].Code=="Attempt.Forbidden","Ownership enforced");
     var early=await Send(new FinalizeAttemptsCommand(future.Id));
-    Check(!early.Success && early.Errors[0].Code=="Attempt.NotDue","Automatic single finalization cannot close early");
-    var noId=await Send(new FinalizeAttemptsCommand(null,students[0].Id));
+    Check(early.Success && early.Data==0 && (await Read(future.Id)).Status==AttemptStatus.InProgress,"Automatic single finalization cannot close early");
+    var noId=await SendAsStudent(new FinalizeAttemptsCommand(),students[0].Id);
     Check(!noId.Success,"Student cannot trigger global finalization without ID");
     var zero=await Send(new FinalizeAttemptsCommand(Guid.Empty));
     Check(!zero.Success,"Empty attempt ID is not global");
-    spy.Reset();
-    var scopedResult=await Send(new FinalizeExpiredQuizAttemptsCommand(quizB.Id));
-    Check(scopedResult.Success && scopedResult.Data==1 && spy.Count==1,"Quiz-scoped reconciliation uses one SQL UPDATE");
-    Check((await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Quiz-scoped reconciliation does not finalize other quizzes");
+    var unauthenticated=await Send(new SubmitAttemptOrchestrator(overdue1.Id));
+    Check(!unauthenticated.Success && (await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Unauthenticated submit cannot use the automatic path");
+    var unpublish=await Send(new UnpublishQuizOrchestratorCommand(quizB.Id));
+    Check(!unpublish.Success && (await Read(scoped.Id)).Status==AttemptStatus.InProgress &&
+        (await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Unpublish does not run finalization");
     spy.Reset();
     var bulk=await Send(new FinalizeAttemptsCommand());
     var bulkCommands=spy.Count;
-    Check(bulk.Success && bulk.Data==2 && bulkCommands==1,$"Global finalization updates both due attempts in one database command: {bulkCommands}");
+    Check(bulk.Success && bulk.Data==3 && bulkCommands==1,$"Global finalization updates all three due attempts in one database command: {bulkCommands}");
     var a1=await Read(overdue1.Id); var a2=await Read(overdue2.Id);
     Check(a1.Status==AttemptStatus.TimedOut && a1.Score==3.12m && a1.Passed==true && a1.SubmittedAt==a1.Deadline,"Midpoint-to-even grading and deadline timestamp preserved");
     Check(a2.Status==AttemptStatus.TimedOut && a2.Score==66.67m && a2.Passed==true,"SQL scoring correctly rounds repeating decimal");
@@ -171,8 +185,8 @@ try
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.AddRange(delayedAttempt, otherAttempt); await db.SaveChangesAsync(ct);
     }
-    await Send(new ScheduleDelayedAttemptCommand(delayedAttempt.Id, delayedAttempt.Deadline));
-    await Send(new ScheduleDelayedAttemptCommand(delayedAttempt.Id, delayedAttempt.Deadline));
+    delayed.Schedule(delayedAttempt.Id, delayedAttempt.Deadline);
+    delayed.Schedule(delayedAttempt.Id, delayedAttempt.Deadline);
     Check((await Read(delayedAttempt.Id)).Status==AttemptStatus.InProgress,"Delayed scheduler does not finalize before deadline");
     await WaitUntil(async()=> (await Read(delayedAttempt.Id)).Status==AttemptStatus.TimedOut);
     Check((await Read(delayedAttempt.Id)).Score==33.33m,"Delayed job fired at stored deadline and graded single attempt");
@@ -183,11 +197,11 @@ try
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>(); db.Add(race); await db.SaveChangesAsync(ct);
     }
     var raceResults=await Task.WhenAll(
-        Send(new FinalizeAttemptsCommand(race.Id,students[12].Id)), Send(new FinalizeAttemptsCommand(race.Id)));
+        SendAsStudent(new FinalizeAttemptsCommand(race.Id),students[12].Id), Send(new FinalizeAttemptsCommand(race.Id)));
     Check(raceResults.All(r=>r.Success) && raceResults.Sum(r=>r.Data)==1 &&
         (await Read(race.Id)).Score==33.33m,"Concurrent manual and delayed requests finalize exactly once");
 
-    var secondStart=await Send(new StartAttemptOrchestratorCommand(quiz.Id));
+    var secondStart=await SendAsStudent(new StartAttemptOrchestratorCommand(quiz.Id),students[0].Id);
     Check(secondStart.Success && secondStart.Data.IsNewAttempt,"Second Start schedules a new duration-based attempt");
     var secondAttempt=await Read(secondStart.Data.AttemptId);
     Check(secondAttempt.Status==AttemptStatus.InProgress,"Actual Start leaves the new attempt active");
@@ -222,7 +236,6 @@ finally
     Console.WriteLine("Disposable database cleaned up: "+name);
 }
 
-sealed class TestCurrentUser : ICurrentUserService { public string? UserId {get;set;} }
 sealed class SqlSpy : DbCommandInterceptor
 {
     private int count;

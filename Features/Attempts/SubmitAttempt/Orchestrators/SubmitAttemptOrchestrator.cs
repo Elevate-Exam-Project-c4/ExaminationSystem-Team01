@@ -30,7 +30,7 @@ namespace exam_system.Features.Attempts.SubmitAttempt.Orchestrators
             }
 
            
-            var finalization = await _mediator.Send( new FinalizeAttemptsCommand(request.AttemptId, studentId), cancellationToken);
+            var finalization = await _mediator.Send( new FinalizeAttemptsCommand(request.AttemptId), cancellationToken);
 
             if (!finalization.Success)
             {

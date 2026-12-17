@@ -1,4 +1,5 @@
 using exam_system.Common.Audit;
+using exam_system.Common.Interfaces;
 using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Enums;
 using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
@@ -9,63 +10,81 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Handlers;
 
-public sealed class FinalizeAttemptsCommandHandler(IGenericRepository<QuizAttempt> repository)
-    : IRequestHandler<FinalizeAttemptsCommand, RequestResponse<int>>
+public sealed class FinalizeAttemptsCommandHandler(
+    IGenericRepository<QuizAttempt> repository,
+    ICurrentUserService currentUser) : IRequestHandler<FinalizeAttemptsCommand, RequestResponse<int>>
 {
-    public async Task<RequestResponse<int>> Handle(
-        FinalizeAttemptsCommand request, CancellationToken cancellationToken)
+    public async Task<RequestResponse<int>> Handle(FinalizeAttemptsCommand request, CancellationToken cancellationToken)
     {
-        if (request.AttemptId == Guid.Empty || request.ActingStudentId == Guid.Empty ||
-            (request.ActingStudentId.HasValue && !request.AttemptId.HasValue))
-        {
-            return RequestResponse<int>.Fail(
-                Error.Validation("Attempt.InvalidFinalizationTarget", "A manual finalization requires a valid attempt and student ID."));
-        }
+        var now = DateTime.UtcNow;
+        var userId = currentUser.UserId;
+        var studentId = Guid.Empty;
+        var manual = userId is not null;
 
-        var utcNow = DateTime.UtcNow;
-        var candidates = repository.GetAll().Where(a => a.Status == AttemptStatus.InProgress);
+        if (request.AttemptId == Guid.Empty || (manual && !request.AttemptId.HasValue))
+            return RequestResponse<int>.Fail(Error.Validation("Attempt.InvalidId", "AttemptId is required for manual submission."));
+
+        if (manual && (!Guid.TryParse(userId, out studentId) || studentId == Guid.Empty))
+            return RequestResponse<int>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
+
+        var attempts = repository.GetAll().Where(a => a.Status == AttemptStatus.InProgress);
 
         if (request.AttemptId is Guid attemptId)
-            candidates = candidates.Where(a => a.Id == attemptId);
+            attempts = attempts.Where(a => a.Id == attemptId);
 
-        if (request.ActingStudentId is Guid studentId)
-            candidates = candidates.Where(a => a.StudentId == studentId);
-        else
-            candidates = candidates.Where(a => a.Deadline <= utcNow);
+        // The same command supports manual submission and automatic expiry.
+        // Background jobs have no authenticated user and may close only overdue attempts.
+        attempts = manual
+            ? attempts.Where(a => a.StudentId == studentId)
+            : attempts.Where(a => a.Deadline <= now);
 
-        var updated = await AttemptFinalizationUpdate.ExecuteAsync(
-            candidates, utcNow, request.ActingStudentId?.ToString() ?? AuditActors.System, cancellationToken);
+        var graded = attempts.Where(a => a.AttemptQuestions.Any())
+            .Select(a => new
+            {
+                Attempt = a,
+                Total = a.AttemptQuestions.LongCount(),
+                Scaled = 10000L * a.AttemptQuestions.LongCount(q =>
+                    q.Answer != null && q.AttemptQuestionChoices.Any(c =>
+                        c.IsCorrect && c.ChoiceId == q.Answer.SelectedChoiceId))
+            })
+            .Select(x => new
+            {
+                x.Attempt,
+                // Score in hundredths; preserve the existing midpoint-to-even rounding.
+                Score = (x.Scaled / x.Total +
+                    (2L * (x.Scaled % x.Total) > x.Total ||
+                     (2L * (x.Scaled % x.Total) == x.Total &&
+                      (x.Scaled / x.Total) % 2L != 0L) ? 1L : 0L)) / 100m
+            });
 
-        // The recurring path ends here, including when no attempts are due: one SQL statement.
-        // A specific no-op is diagnosed only when needed, preserving the HTTP error semantics.
-        if (!request.AttemptId.HasValue || updated > 0)
+        var updated = await graded.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.Attempt.Status, x => x.Attempt.Deadline <= now ? AttemptStatus.TimedOut : AttemptStatus.Submitted)
+            .SetProperty(x => x.Attempt.SubmittedAt, x => (DateTime?)(x.Attempt.Deadline <= now ? x.Attempt.Deadline : now))
+            .SetProperty(x => x.Attempt.Score, x => (decimal?)x.Score)
+            .SetProperty(x => x.Attempt.Passed, x => (bool?)(x.Score >= x.Attempt.PassScoreSnapshot))
+            .SetProperty(x => x.Attempt.UpdatedAt, now)
+            .SetProperty(x => x.Attempt.UpdatedBy, userId ?? AuditActors.System), cancellationToken);
+
+        // A background job is idempotent: nothing eligible is a successful no-op.
+        if (!manual || updated > 0)
             return RequestResponse<int>.OK(updated);
 
+        // Only unsuccessful manual submissions need a read to return the correct HTTP error.
         var attempt = await repository.GetAllAsNoTracking()
-            .Where(a => a.Id == request.AttemptId.Value)
-            .Select(a => new { a.StudentId, a.Status, a.Deadline, HasQuestions = a.AttemptQuestions.Any() })
+            .Where(a => a.Id == request.AttemptId)
+            .Select(a => new { a.StudentId, a.Status, HasQuestions = a.AttemptQuestions.Any() })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (attempt is null)
             return RequestResponse<int>.Fail(Error.NotFound("Attempt.NotFound", "The attempt was not found."));
-
-        if (request.ActingStudentId.HasValue && attempt.StudentId != request.ActingStudentId.Value)
+        if (attempt.StudentId != studentId)
             return RequestResponse<int>.Fail(Error.Forbidden("Attempt.Forbidden", "This attempt belongs to another student."));
-
         if (attempt.Status is AttemptStatus.Submitted or AttemptStatus.TimedOut)
             return RequestResponse<int>.OK(0);
-
         if (attempt.Status == AttemptStatus.Cancelled)
             return RequestResponse<int>.Fail(Error.Conflict("Attempt.Cancelled", "A cancelled attempt cannot be submitted."));
-
-        if (attempt.Status != AttemptStatus.InProgress)
-            return RequestResponse<int>.Fail(Error.Conflict("Attempt.InvalidStatus", "The attempt cannot be submitted from its current status."));
-
         if (!attempt.HasQuestions)
             return RequestResponse<int>.Fail(Error.Conflict("Attempt.NoQuestions", "The attempt has no questions to grade."));
-
-        if (!request.ActingStudentId.HasValue && attempt.Deadline > utcNow)
-            return RequestResponse<int>.Fail(Error.Conflict("Attempt.NotDue", "The attempt is not due yet."));
 
         return RequestResponse<int>.Fail(Error.Conflict("Attempt.FinalizationConflict", "The attempt was not finalized. Please retry."));
     }

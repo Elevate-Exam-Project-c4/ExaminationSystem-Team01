@@ -1,5 +1,5 @@
 using exam_system.Common.Interfaces;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
 using exam_system.Features.Attempts.GetCurrentAttemptQuestion.DTOs;
 using exam_system.Features.Attempts.Shared;
 using exam_system.Features.Attempts.Shared.Queries;
@@ -18,12 +18,14 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
     private readonly IMediator _mediator;
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly DelayedAttemptFinalizerJob _delayedJob;
 
-    public StartAttemptOrchestratorHandler(IMediator mediator, ICurrentUserService currentUserService, IUnitOfWork unitOfWork)
+    public StartAttemptOrchestratorHandler(IMediator mediator, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, DelayedAttemptFinalizerJob delayedJob)
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
+        _delayedJob = delayedJob;
     }
 
     public async Task<RequestResponse<StartAttemptResultDto>> Handle(StartAttemptOrchestratorCommand request, CancellationToken cancellationToken)
@@ -49,8 +51,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
         {
             // Recover only the previously scheduled attempt through the delayed worker.
             // Do not finalize inline or sweep other students as part of Start.
-            await _mediator.Send(new ScheduleDelayedAttemptCommand(
-                activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline), CancellationToken.None);
+            _delayedJob.Schedule(activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline);
             return RequestResponse<StartAttemptResultDto>.Fail(
                 Error.Conflict("Attempt.FinalizationPending", "Your previous attempt has expired and is being finalized. Retry shortly."));
         }
@@ -61,8 +62,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
             {
                 // TODO(EXAM-33): Existing unexpired attempt is returned with IsNewAttempt = false
                 // so the client continues it via the Resume Attempt endpoint (EXAM-33).
-                await _mediator.Send(new ScheduleDelayedAttemptCommand(
-                    activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline), CancellationToken.None);
+                _delayedJob.Schedule(activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline);
 
                 return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(activeAttemptResult.Data.Id, IsNewAttempt: false));
             }
@@ -103,8 +103,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
                             && concurrent.Data.QuizId == request.QuizId
                             && DateTime.SpecifyKind(concurrent.Data.Deadline, DateTimeKind.Utc) > DateTime.UtcNow)
                         {
-                            await _mediator.Send(new ScheduleDelayedAttemptCommand(
-                                concurrent.Data.Id, concurrent.Data.Deadline), CancellationToken.None);
+                            _delayedJob.Schedule(concurrent.Data.Id, concurrent.Data.Deadline);
                             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(concurrent.Data.Id, IsNewAttempt: false));
                         }
                     }
@@ -115,9 +114,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
             if (ownsTransaction)
                 await _unitOfWork.CommitAsync(cancellationToken);
 
-            // Queue only after the attempt and snapshot are committed, at the exact stored deadline.
-            // The recurring sweep covers a crash between commit and queueing.
-            await _mediator.Send(new ScheduleDelayedAttemptCommand(attemptId, deadline), CancellationToken.None);
+            _delayedJob.Schedule(attemptId, deadline);
             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(attemptId, IsNewAttempt: true));
         }
         catch
