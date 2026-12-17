@@ -8,7 +8,8 @@ using exam_system.Domain.Entities.Enroll;
 using exam_system.Domain.Entities.Examination_Assessment;
 using exam_system.Domain.Entities.Identity;
 using exam_system.Domain.Enums;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery;
+using Hangfire;
+using Hangfire.SqlServer;
 using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
 using exam_system.Features.Attempts.StartAttempt.Orchestrators;
@@ -21,13 +22,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Hosting;
 
 var name = "Amr_Finalization_Test_" + Guid.NewGuid().ToString("N");
 var conn = $"Server=localhost;Database={name};Integrated Security=True;TrustServerCertificate=True";
 var spy = new SqlSpy();
 var http = new HttpContextAccessor();
-var svc = new ServiceCollection();
+var builder = Host.CreateApplicationBuilder();
+var svc = builder.Services;
 svc.AddLogging(x => x.AddConsole().SetMinimumLevel(LogLevel.Warning));
 svc.AddSingleton<IHttpContextAccessor>(http);
 svc.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -35,14 +37,21 @@ svc.AddDbContext<AppDbContext>(opts => opts.UseSqlServer(conn).AddInterceptors(s
 svc.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
 svc.AddScoped<IUnitOfWork,UnitOfWork>();
 svc.AddMediatR(typeof(FinalizeAttemptsCommand).Assembly);
-svc.AddSingleton<DelayedAttemptFinalizerJob>();
-svc.AddSingleton<IOptions<AttemptFinalizerSettings>>(Options.Create(new AttemptFinalizerSettings { SweepIntervalSeconds = 1 }));
-svc.AddSingleton<AttemptDeadlineFinalizerJob>();
-await using var provider = svc.BuildServiceProvider();
-using var timeLimit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+svc.AddHangfire(configuration => configuration
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseSqlServerStorage(conn));
+svc.AddHangfireServer(options =>
+{
+    options.SchedulePollingInterval = TimeSpan.FromSeconds(5);
+    options.WorkerCount = 2;
+});
+using var host = builder.Build();
+var provider = host.Services;
+using var timeLimit = new CancellationTokenSource(TimeSpan.FromMinutes(4));
 var ct = timeLimit.Token;
-var delayed = provider.GetRequiredService<DelayedAttemptFinalizerJob>();
-var recurring = provider.GetRequiredService<AttemptDeadlineFinalizerJob>();
+var hostStarted = false;
 var checks = 0;
 void Check(bool result, string label)
 {
@@ -72,9 +81,9 @@ async Task<T> SendAsStudent<T>(IRequest<T> request, Guid studentId)
     try { return await Send(request); }
     finally { http.HttpContext = previous; }
 }
-async Task WaitUntil(Func<Task<bool>> check)
+async Task WaitUntil(Func<Task<bool>> check, int maxSeconds = 30)
 {
-    var until = DateTime.UtcNow.AddSeconds(15);
+    var until = DateTime.UtcNow.AddSeconds(maxSeconds);
     while (DateTime.UtcNow < until && !await check()) await Task.Delay(100, ct);
     if (!await check()) throw new Exception("Timed out waiting for job.");
 }
@@ -134,14 +143,18 @@ try
         db.AddRange(overdue1,overdue2,future,cancelled,finalized,corrupt,deleted,scoped);
         await db.SaveChangesAsync(ct);
     }
-    await delayed.StartAsync(ct);
+    var jobClient = provider.GetRequiredService<IBackgroundJobClient>();
+    var monitor = provider.GetRequiredService<JobStorage>().GetMonitoringApi();
+    var scheduledBefore = monitor.ScheduledCount();
     var start=await SendAsStudent(new StartAttemptOrchestratorCommand(quiz.Id), students[0].Id);
     Check(start.Success && start.Data.IsNewAttempt,"Start creates attempt without calling global finalization");
     var started=await Read(start.Data.AttemptId);
     Check(started.Deadline-started.StartTime == TimeSpan.FromMinutes(1) && started.Status==AttemptStatus.InProgress,"Start persists duration-based UTC deadline");
     Check((await Read(overdue1.Id)).Status==AttemptStatus.InProgress,"Start does not sweep other students");
+    Check(monitor.ScheduledCount()==scheduledBefore+1,"Start persists one delayed job in Hangfire SQL storage before any worker has started");
     var resume=await SendAsStudent(new StartAttemptOrchestratorCommand(quiz.Id),students[0].Id);
     Check(resume.Success && !resume.Data.IsNewAttempt && resume.Data.AttemptId==started.Id,"Start resumes same attempt");
+    Check(monitor.ScheduledCount()==scheduledBefore+1,"Resume does not create a duplicate Hangfire job");
     spy.Reset();
     var manual=await SendAsStudent(new SubmitAttemptOrchestrator(started.Id),students[0].Id);
     var manualCommands=spy.Count;
@@ -178,17 +191,21 @@ try
     Check(repeat.Success && repeat.Data==0 && spy.Count==1,"Idempotent repeat performs one SQL command");
     var repeatSpecific=await Send(new FinalizeAttemptsCommand(overdue1.Id));
     Check(repeatSpecific.Success && repeatSpecific.Data==0,"Delayed job after prior finalization is a no-op");
-    var delayedAttempt=MakeAttempt(9,DateTime.UtcNow.AddSeconds(4),3,1);
+    var delayedAttempt=MakeAttempt(9,DateTime.UtcNow.AddSeconds(8),3,1);
     var otherAttempt=MakeAttempt(10,DateTime.UtcNow.AddHours(1),3,2);
     using(var scope=provider.CreateScope())
     {
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.AddRange(delayedAttempt, otherAttempt); await db.SaveChangesAsync(ct);
     }
-    delayed.Schedule(delayedAttempt.Id, delayedAttempt.Deadline);
-    delayed.Schedule(delayedAttempt.Id, delayedAttempt.Deadline);
-    Check((await Read(delayedAttempt.Id)).Status==AttemptStatus.InProgress,"Delayed scheduler does not finalize before deadline");
+    var delayedJobId=jobClient.Schedule<DelayedAttemptFinalizerJob>(
+        j=>j.FinalizeAsync(delayedAttempt.Id), new DateTimeOffset(delayedAttempt.Deadline));
+    Check((await Read(delayedAttempt.Id)).Status==AttemptStatus.InProgress,"Persisted delayed job does not finalize before deadline");
+    await host.StartAsync(ct);
+    hostStarted=true;
     await WaitUntil(async()=> (await Read(delayedAttempt.Id)).Status==AttemptStatus.TimedOut);
+    await WaitUntil(()=>Task.FromResult(monitor.JobDetails(delayedJobId)?.History.Any(s=>s.StateName=="Succeeded")==true));
+    Check(true,"Hangfire SQL worker completed the persisted delayed job");
     Check((await Read(delayedAttempt.Id)).Score==33.33m,"Delayed job fired at stored deadline and graded single attempt");
     Check((await Read(otherAttempt.Id)).Status==AttemptStatus.InProgress,"Delayed job affected no other attempt");
     var race = MakeAttempt(12,DateTime.UtcNow.AddSeconds(-2),3,1);
@@ -206,7 +223,7 @@ try
     var secondAttempt=await Read(secondStart.Data.AttemptId);
     Check(secondAttempt.Status==AttemptStatus.InProgress,"Actual Start leaves the new attempt active");
     // No recurring job has been started yet. Do not manually queue the new attempt.
-    var until=secondAttempt.Deadline.AddSeconds(15);
+    var until=secondAttempt.Deadline.AddSeconds(30);
     while (DateTime.UtcNow < until && (await Read(secondAttempt.Id)).Status==AttemptStatus.InProgress)
         await Task.Delay(500,ct);
     var automaticallyClosed=await Read(secondAttempt.Id);
@@ -218,17 +235,19 @@ try
     {
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>(); db.Add(missed); await db.SaveChangesAsync(ct);
     }
-    await recurring.StartAsync(ct);
-    await WaitUntil(async()=> (await Read(missed.Id)).Status==AttemptStatus.TimedOut);
-    Check((await Read(missed.Id)).Score==0,"Independent recurring service recovers missed delayed job");
-    await recurring.StopAsync(CancellationToken.None);
-    await delayed.StopAsync(CancellationToken.None);
+    provider.GetRequiredService<IRecurringJobManager>().AddOrUpdate<AttemptDeadlineFinalizerJob>(
+        "finalize-expired-attempts", j=>j.FinalizeAsync(), Cron.Minutely());
+    // Let Hangfire enqueue the recurring job on its actual schedule; do not trigger it manually.
+    await WaitUntil(async()=> (await Read(missed.Id)).Status==AttemptStatus.TimedOut, 85);
+    Check((await Read(missed.Id)).Score==0,"Independent minutely Hangfire job automatically recovers missed delayed job");
+    await host.StopAsync(CancellationToken.None);
+    hostStarted=false;
     Console.WriteLine($"ALL {checks} CHECKS PASSED");
 }
 finally
 {
-    await recurring.StopAsync(CancellationToken.None);
-    await delayed.StopAsync(CancellationToken.None);
+    if(hostStarted)
+        await host.StopAsync(CancellationToken.None);
     using var scope=provider.CreateScope();
     var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if(db.Database.GetDbConnection().Database==name && name.StartsWith("Amr_Finalization_Test_"))

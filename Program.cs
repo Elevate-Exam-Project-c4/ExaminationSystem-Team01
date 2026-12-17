@@ -1,5 +1,6 @@
 using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery;
+using Hangfire;
+using Hangfire.SqlServer;
 using exam_system.Features.Diplomas.Common;
 using exam_system.Infrastructure;
 using exam_system.Infrastructure.RateLimiting;
@@ -65,22 +66,22 @@ builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-#region finalizeop
-builder.Services.AddOptions<AttemptFinalizerSettings>()
-    .Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
-    .Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
-        "AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
-    .ValidateOnStart();
+builder.Services.AddHangfire(configuration => configuration
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")!));
 
-#endregion
-
-builder.Services.AddSingleton<DelayedAttemptFinalizerJob>();
-builder.Services.AddHostedService<DelayedAttemptFinalizerJob>(sp => sp.GetRequiredService<DelayedAttemptFinalizerJob>());
-builder.Services.AddHostedService<AttemptDeadlineFinalizerJob>();
+builder.Services.AddHangfireServer(options =>
+    options.SchedulePollingInterval = TimeSpan.FromSeconds(5));
 
 var app = builder.Build();
 
 await AppDbContextSeed.SeedAsync(app.Services);
+
+app.Services.GetRequiredService<IRecurringJobManager>()
+    .AddOrUpdate<AttemptDeadlineFinalizerJob>(
+        "finalize-expired-attempts", job => job.FinalizeAsync(), Cron.Minutely());
 
 if (app.Environment.IsDevelopment())
 {

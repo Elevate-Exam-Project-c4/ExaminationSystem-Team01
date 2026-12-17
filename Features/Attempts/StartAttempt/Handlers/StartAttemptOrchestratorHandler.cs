@@ -10,6 +10,7 @@ using exam_system.Features.Attempts.StartAttempt.Queries;
 using exam_system.Features.Shared.Results;
 using exam_system.Persistence.DataAccess;
 using MediatR;
+using Hangfire;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
 
@@ -18,14 +19,14 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
     private readonly IMediator _mediator;
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly DelayedAttemptFinalizerJob _delayedJob;
+    private readonly IBackgroundJobClient _backgroundJobs;
 
-    public StartAttemptOrchestratorHandler(IMediator mediator, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, DelayedAttemptFinalizerJob delayedJob)
+    public StartAttemptOrchestratorHandler(IMediator mediator, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobs)
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
-        _delayedJob = delayedJob;
+        _backgroundJobs = backgroundJobs;
     }
 
     public async Task<RequestResponse<StartAttemptResultDto>> Handle(StartAttemptOrchestratorCommand request, CancellationToken cancellationToken)
@@ -49,9 +50,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
         if (activeAttemptResult.Data is not null
             && DateTime.SpecifyKind(activeAttemptResult.Data.Deadline, DateTimeKind.Utc) <= DateTime.UtcNow)
         {
-            // Recover only the previously scheduled attempt through the delayed worker.
-            // Do not finalize inline or sweep other students as part of Start.
-            _delayedJob.Schedule(activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline);
+            // The independent recurring job recovers expired attempts.
             return RequestResponse<StartAttemptResultDto>.Fail(
                 Error.Conflict("Attempt.FinalizationPending", "Your previous attempt has expired and is being finalized. Retry shortly."));
         }
@@ -62,8 +61,6 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
             {
                 // TODO(EXAM-33): Existing unexpired attempt is returned with IsNewAttempt = false
                 // so the client continues it via the Resume Attempt endpoint (EXAM-33).
-                _delayedJob.Schedule(activeAttemptResult.Data.Id, activeAttemptResult.Data.Deadline);
-
                 return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(activeAttemptResult.Data.Id, IsNewAttempt: false));
             }
 
@@ -103,7 +100,6 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
                             && concurrent.Data.QuizId == request.QuizId
                             && DateTime.SpecifyKind(concurrent.Data.Deadline, DateTimeKind.Utc) > DateTime.UtcNow)
                         {
-                            _delayedJob.Schedule(concurrent.Data.Id, concurrent.Data.Deadline);
                             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(concurrent.Data.Id, IsNewAttempt: false));
                         }
                     }
@@ -114,7 +110,8 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
             if (ownsTransaction)
                 await _unitOfWork.CommitAsync(cancellationToken);
 
-            _delayedJob.Schedule(attemptId, deadline);
+            _backgroundJobs.Schedule<DelayedAttemptFinalizerJob>(
+                job => job.FinalizeAsync(attemptId), new DateTimeOffset(deadline));
             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(attemptId, IsNewAttempt: true));
         }
         catch
