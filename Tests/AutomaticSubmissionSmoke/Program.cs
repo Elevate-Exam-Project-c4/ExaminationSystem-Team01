@@ -179,7 +179,7 @@ try
     var bulkCommands=spy.Count;
     Check(bulk.Success && bulk.Data==3 && bulkCommands==1,$"Global finalization updates all three due attempts in one database command: {bulkCommands}");
     var a1=await Read(overdue1.Id); var a2=await Read(overdue2.Id);
-    Check(a1.Status==AttemptStatus.TimedOut && a1.Score==3.13m && a1.Passed==true && a1.SubmittedAt==a1.Deadline,"SQL midpoint rounding and deadline timestamp preserved");
+    Check(a1.Status==AttemptStatus.TimedOut && a1.Score==3.13m && a1.Passed==true && a1.SubmittedAt==a1.Deadline,"SQL midpoint rounding, pass threshold and deadline timestamp correct");
     Check(a2.Status==AttemptStatus.TimedOut && a2.Score==66.67m && a2.Passed==true,"SQL scoring correctly rounds repeating decimal");
     Check((await Read(future.Id)).Status==AttemptStatus.InProgress,"Future attempts remain active");
     Check((await Read(cancelled.Id)).Status==AttemptStatus.Cancelled,"Cancelled attempts untouched");
@@ -199,7 +199,7 @@ try
         db.AddRange(delayedAttempt, otherAttempt); await db.SaveChangesAsync(ct);
     }
     var delayedJobId=jobClient.Schedule<DelayedAttemptFinalizerJob>(
-        j=>j.FinalizeAsync(delayedAttempt.Id), new DateTimeOffset(delayedAttempt.Deadline));
+        j=>j.FinalizeAsync(delayedAttempt.Id), new DateTimeOffset(delayedAttempt.Deadline.AddSeconds(1)));
     Check((await Read(delayedAttempt.Id)).Status==AttemptStatus.InProgress,"Persisted delayed job does not finalize before deadline");
     await host.StartAsync(ct);
     hostStarted=true;
@@ -227,6 +227,7 @@ try
     while (DateTime.UtcNow < until && (await Read(secondAttempt.Id)).Status==AttemptStatus.InProgress)
         await Task.Delay(500,ct);
     var automaticallyClosed=await Read(secondAttempt.Id);
+    Console.WriteLine($"Delayed Start verification: status={automaticallyClosed.Status}, deadline={automaticallyClosed.Deadline:O}, submitted={automaticallyClosed.SubmittedAt:O}, score={automaticallyClosed.Score}");
     Check(automaticallyClosed.Status==AttemptStatus.TimedOut &&
         automaticallyClosed.SubmittedAt==automaticallyClosed.Deadline && automaticallyClosed.Score==0,
         "Actual Start schedules the delayed job: after one minute it closes without Submit or recurring sweep");
