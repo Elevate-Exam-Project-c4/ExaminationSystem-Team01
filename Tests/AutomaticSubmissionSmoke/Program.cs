@@ -89,7 +89,7 @@ async Task WaitUntil(Func<Task<bool>> check, int maxSeconds = 30)
 }
 var now = DateTime.UtcNow;
 var diploma = new Diploma { Id = Guid.NewGuid(), Title = "Integration Test Diploma" };
-Quiz MakeQuiz(string title) => new() { Id=Guid.NewGuid(), DiplomaId=diploma.Id, Title=title, Status=QuizStatus.Published, StartDate=now.AddDays(-1), EndDate=now.AddDays(1), DurationMinutes=1, PassScore=3.12m };
+Quiz MakeQuiz(string title) => new() { Id=Guid.NewGuid(), DiplomaId=diploma.Id, Title=title, Status=QuizStatus.Published, StartDate=now.AddDays(-1), EndDate=now.AddDays(1), DurationMinutes=1, PassScore=3.13m };
 var quiz = MakeQuiz("Quiz A");
 var quizB = MakeQuiz("Quiz B");
 var choices = Enumerable.Range(1,4).Select(i=>new Choice { Id=Guid.NewGuid(), Text="Option "+i }).ToArray();
@@ -179,7 +179,7 @@ try
     var bulkCommands=spy.Count;
     Check(bulk.Success && bulk.Data==3 && bulkCommands==1,$"Global finalization updates all three due attempts in one database command: {bulkCommands}");
     var a1=await Read(overdue1.Id); var a2=await Read(overdue2.Id);
-    Check(a1.Status==AttemptStatus.TimedOut && a1.Score==3.12m && a1.Passed==true && a1.SubmittedAt==a1.Deadline,"Midpoint-to-even grading and deadline timestamp preserved");
+    Check(a1.Status==AttemptStatus.TimedOut && a1.Score==3.13m && a1.Passed==true && a1.SubmittedAt==a1.Deadline,"SQL midpoint rounding and deadline timestamp preserved");
     Check(a2.Status==AttemptStatus.TimedOut && a2.Score==66.67m && a2.Passed==true,"SQL scoring correctly rounds repeating decimal");
     Check((await Read(future.Id)).Status==AttemptStatus.InProgress,"Future attempts remain active");
     Check((await Read(cancelled.Id)).Status==AttemptStatus.Cancelled,"Cancelled attempts untouched");

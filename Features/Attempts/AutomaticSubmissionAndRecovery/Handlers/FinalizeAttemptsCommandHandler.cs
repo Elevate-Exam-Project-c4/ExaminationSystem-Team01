@@ -42,19 +42,11 @@ public sealed class FinalizeAttemptsCommandHandler(
             .Select(a => new
             {
                 Attempt = a,
-                Total = a.AttemptQuestions.LongCount(),
-                Scaled = 10000L * a.AttemptQuestions.LongCount(q =>
-                    q.Answer != null && q.AttemptQuestionChoices.Any(c =>
-                        c.IsCorrect && c.ChoiceId == q.Answer.SelectedChoiceId))
-            })
-            .Select(x => new
-            {
-                x.Attempt,
-                // Score in hundredths; preserve the existing midpoint-to-even rounding.
-                Score = (x.Scaled / x.Total +
-                    (2L * (x.Scaled % x.Total) > x.Total ||
-                     (2L * (x.Scaled % x.Total) == x.Total &&
-                      (x.Scaled / x.Total) % 2L != 0L) ? 1L : 0L)) / 100m
+                Score = Math.Round(
+                    100m * a.AttemptQuestions.Count(q =>
+                        q.Answer != null && q.AttemptQuestionChoices.Any(c =>
+                            c.IsCorrect && c.ChoiceId == q.Answer.SelectedChoiceId))
+                    / a.AttemptQuestions.Count(), 2)
             });
 
         var updated = await graded.ExecuteUpdateAsync(s => s

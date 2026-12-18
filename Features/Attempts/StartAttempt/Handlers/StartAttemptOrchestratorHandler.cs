@@ -111,7 +111,7 @@ public sealed class StartAttemptOrchestratorHandler: IRequestHandler<StartAttemp
                 await _unitOfWork.CommitAsync(cancellationToken);
 
             _backgroundJobs.Schedule<DelayedAttemptFinalizerJob>(
-                job => job.FinalizeAsync(attemptId), new DateTimeOffset(deadline));
+                job => job.FinalizeAsync(attemptId), new DateTimeOffset(deadline.AddSeconds(1)));
             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(attemptId, IsNewAttempt: true));
         }
         catch
