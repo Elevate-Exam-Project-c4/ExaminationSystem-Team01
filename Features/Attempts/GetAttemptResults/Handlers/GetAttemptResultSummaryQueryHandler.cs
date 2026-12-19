@@ -46,17 +46,20 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
                     a.PassScoreSnapshot,
                     a.StartTime,
                     a.SubmittedAt,
-                    QuizEndDate = a.Quiz.EndDate,
+                    QuizEndDate = a.Quiz.EndDate,                 // locked after the first attempt, so this IS the original schedule
                     QuizDurationMinutes = a.Quiz.DurationMinutes,
-                    TotalQuestions = a.AttemptQuestions.Count(),
+                    // IgnoreQueryFilters also switched off the soft-delete filter of EVERY snapshot table
+                    // (AttemptQuestion, AttemptQuestionChoice, AttemptAnswer), so each one is repeated explicitly.
+                    TotalQuestions = a.AttemptQuestions.Count(q => !q.IsDeleted),
                     AnsweredCount = a.AttemptQuestions
-                        .Count(q => q.Answer != null && q.Answer.SelectedChoiceId != null),
+                    .Count(q => !q.IsDeleted && q.Answer != null && !q.Answer.IsDeleted && q.Answer.SelectedChoiceId != null),
+                    // Correctness comes from the attempt SNAPSHOT, never from the live catalog.
                     CorrectCount = a.AttemptQuestions
-                        .Count(q => q.Answer != null && q.Answer.SelectedChoiceId != null
-                                 && q.AttemptQuestionChoices.Any(c => c.ChoiceId == q.Answer.SelectedChoiceId && c.IsCorrect)),
+                    .Count(q => !q.IsDeleted && q.Answer != null && !q.Answer.IsDeleted && q.Answer.SelectedChoiceId != null
+                             && q.AttemptQuestionChoices.Any(c => !c.IsDeleted && c.ChoiceId == q.Answer.SelectedChoiceId && c.IsCorrect)),
                     BestScore = a.Quiz.Attempts
-                        .Where(x => x.StudentId == studentId && !x.IsDeleted && finalized.Contains(x.Status))
-                        .Max(x => (decimal?)x.Score)
+                    .Where(x => x.StudentId == studentId && !x.IsDeleted && finalized.Contains(x.Status))
+                    .Max(x => (decimal?)x.Score)
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -64,7 +67,7 @@ namespace exam_system.Features.Attempts.GetAttemptResults.Handlers
                 return RequestResponse<GetAttemptResultDto>.Fail(Error.NotFound("Attempt.NotFound", "No Attempt with this id"));        // 404
 
             if (row.StudentId != studentId)
-                return RequestResponse<GetAttemptResultDto>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authorized."));        // 403
+                return RequestResponse<GetAttemptResultDto>.Fail(Error.Forbidden("Attempt.Forbidden", "You are not authorized."));        // 403
 
             if (!finalized.Contains(row.Status))
                 return RequestResponse<GetAttemptResultDto>.Fail(Error.Conflict("Attempt.NotFinalized", "The attempt has not been finalized yet, so no result is available."));    // 409: active attempts never expose results

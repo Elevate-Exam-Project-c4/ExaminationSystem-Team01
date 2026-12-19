@@ -78,7 +78,8 @@ namespace exam_system.Persistence.Interceptors
         {
             // Snapshots inherit AuditableEntity only (no soft delete), so any audited row that is not
             // ISoftDeletable is protected: it is never deleted, hard or soft.
-            var isProtected = entry.Entity is AuditableEntity && entry.Entity is not ISoftDeletable;
+            var isProtected = entry.Entity is IImmutable
+            || (entry.Entity is AuditableEntity && entry.Entity is not ISoftDeletable);
 
             if (isProtected)
                 throw new InvalidOperationException(
