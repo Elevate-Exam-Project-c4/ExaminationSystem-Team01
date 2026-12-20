@@ -14,6 +14,9 @@
 		<PackageReference Include="FluentValidation" Version="12.1.1" />
 		<PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
 		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
+		<PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
+		<PackageReference Include="Hangfire.Core" Version="1.8.25" />
+		<PackageReference Include="Hangfire.InMemory" Version="1.0.0" />
 		<PackageReference Include="MailKit" Version="4.17.0" />
 		<PackageReference Include="MediatR" Version="11.1.0" />
 		<PackageReference Include="MediatR.Extensions.Microsoft.DependencyInjection" Version="11.1.0" />
@@ -39,6 +42,9 @@
 		<Folder Include="Common\Behaviors\" />
 		<Folder Include="Domain\Interfaces\" />
 		<Folder Include="Features\AdminConfigureQuizQuestions\ClearQuizQuestions\ViewModels\" />
+		<Folder Include="Features\Attempts\AutomaticSubmissionAndRecovery\Orchestrators\" />
+		<Folder Include="Features\Attempts\AutomaticSubmissionAndRecovery\Queries\" />
+		<Folder Include="Features\Attempts\SubmitAttempt\Commands\" />
 		<Folder Include="Features\Identity\GetPendingUser\Queries\" />
 		<Folder Include="Features\Identity\Register\Handlers\" />
 	</ItemGroup>

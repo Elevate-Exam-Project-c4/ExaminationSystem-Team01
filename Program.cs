@@ -1,11 +1,11 @@
 using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Jobs;
-using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery;
 using exam_system.Features.Diplomas.Common;
 using exam_system.Infrastructure;
 using exam_system.Infrastructure.RateLimiting;
 using exam_system.Infrastructure.Security;
 using exam_system.Persistence;
 using FluentValidation;
+using Hangfire;
 using MediatR;
 using exam_system.Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -43,48 +43,46 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-
 builder.Services.AddSwaggerGen(o =>
 {
     o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header
-    });
+                                    {
+                                        Name = "Authorization",
+                                        Type = SecuritySchemeType.Http,
+                                        Scheme = "bearer",
+                                        BearerFormat = "JWT",
+                                        In = ParameterLocation.Header
+                                    });
 
-    o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", doc)] = new List<string>()
-    });
+o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+{
+    [new OpenApiSecuritySchemeReference("Bearer", doc)] = new List<string>()
+});
 });
 
 builder.Services.AddMediatR(Assembly.GetExecutingAssembly());
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-#region finalizeop
-builder.Services.AddOptions<AttemptFinalizerSettings>()
-.Bind(builder.Configuration.GetSection(AttemptFinalizerSettings.SectionName))
-.Validate(o => o.SweepIntervalSeconds is > 0 and <= 3600,
-"AttemptFinalizer:SweepIntervalSeconds must be between 1 and 3600 seconds.")
-.Validate(o => o.BatchSize is > 0 and <= 1000,
-"AttemptFinalizer:BatchSize must be between 1 and 1000 attempts per sweep.")
-.Validate(o => o.WarnAfterFailures is > 0 and <= 100,
-"AttemptFinalizer:WarnAfterFailures must be between 1 and 100 failed tries before it starts warning.")
-.Validate(o => o.MaxRetryBackoffMinutes is > 0 and <= 1440,
-"AttemptFinalizer:MaxRetryBackoffMinutes must be between 1 and 1440 minutes.")
-.ValidateOnStart();
+builder.Services.AddHangfire(configuration => configuration
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseInMemoryStorage());
 
-#endregion
-
-builder.Services.AddHostedService<AttemptDeadlineFinalizerJob>();
+builder.Services.AddHangfireServer(options =>
+    options.SchedulePollingInterval = TimeSpan.FromSeconds(
+        builder.Configuration.GetValue("Hangfire:PollingIntervalSeconds", 1)));
 
 var app = builder.Build();
 
 await AppDbContextSeed.SeedAsync(app.Services);
+
+app.Services.GetRequiredService<IRecurringJobManager>()
+    .AddOrUpdate<AttemptDeadlineFinalizerJob>(
+        "finalize-expired-attempts",
+        job => job.FinalizeAsync(),
+        Cron.Minutely());
 
 if (app.Environment.IsDevelopment())
 {
