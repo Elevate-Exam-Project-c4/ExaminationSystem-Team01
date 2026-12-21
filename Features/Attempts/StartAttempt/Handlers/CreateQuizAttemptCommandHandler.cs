@@ -27,7 +27,7 @@ public sealed class CreateQuizAttemptCommandHandler: IRequestHandler<CreateQuizA
             .Where(a => a.StudentId == request.StudentId && a.QuizId == request.Quiz.Id)
             .MaxAsync(a => (int?)a.AttemptNumber, cancellationToken) ?? 0;
 
-        var startTime = DateTime.UtcNow;
+        var startTime = request.StartTime;
         var deadline = startTime.AddMinutes(request.Quiz.DurationMinutes);
 
         var attempt = BuildAttemptSnapshot(request.StudentId, request.Quiz, request.Questions, maxAttemptNumber + 1, startTime, deadline);
