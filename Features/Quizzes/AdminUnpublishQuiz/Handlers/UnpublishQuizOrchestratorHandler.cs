@@ -1,4 +1,5 @@
 using exam_system.Domain.Enums;
+using exam_system.Features.Attempts.AutomaticSubmissionAndRecovery.Commands;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Commands;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.DTOs;
 using exam_system.Features.Quizzes.AdminUnpublishQuiz.Enums;
@@ -23,6 +24,14 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
 
     public async Task<RequestResponse<UnpublishQuizResultDto>> Handle(UnpublishQuizOrchestratorCommand request, CancellationToken cancellationToken)
     {
+        // before transaction as rollbake do not effect in the finlization process 
+        var reconciliation = await _mediator.Send(new FinalizeAttemptsCommand(QuizId: request.QuizId, SystemExecution: true), cancellationToken);
+
+        if (!reconciliation.Success)
+        {
+            return RequestResponse<UnpublishQuizResultDto>.Fail([.. reconciliation.Errors]);
+        }
+       
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -30,7 +39,6 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
 
         try
         {
-            // Persist the Draft transition first so SQL Server holds a row lock on the quiz before checking attempts.
             var unpublishResult = await _mediator.Send(new UnpublishQuizCommand(request.QuizId), cancellationToken);
             if (!unpublishResult.Success)
             {
@@ -72,10 +80,7 @@ public sealed class UnpublishQuizOrchestratorHandler : IRequestHandler<Unpublish
             throw;
         }
 
-        return RequestResponse<UnpublishQuizResultDto>.OK(new UnpublishQuizResultDto(
-            QuizId: request.QuizId,
-            Status: QuizStatus.Draft,
-            PublishedAt: null,
+        return RequestResponse<UnpublishQuizResultDto>.OK(new UnpublishQuizResultDto( QuizId: request.QuizId,  Status: QuizStatus.Draft, PublishedAt: null,
             AlreadyDraft: alreadyDraft));
     }
 }
