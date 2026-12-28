@@ -25,11 +25,21 @@ public class FinalizeAttemptsCommandHandler : IRequestHandler<FinalizeAttemptsCo
     {
         var now = DateTime.UtcNow;
         var userId = _currentUser.UserId;
-        var manual = userId is not null;
+
+        var manual = !request.SystemExecution && userId is not null;
         var studentId = Guid.Empty;
 
         if (request.AttemptId == Guid.Empty || (manual && request.AttemptId is null))
             return RequestResponse<int>.Fail(Error.Validation("Attempt.InvalidId", "AttemptId is required."));
+
+        if (request.QuizId == Guid.Empty)
+            return RequestResponse<int>.Fail(Error.Validation("Quiz.InvalidId", "QuizId is required."));
+
+        if (request.QuizId is not null && request.AttemptId is not null)
+            return RequestResponse<int>.Fail(Error.Validation("Attempt.ScopeConflict", "A finalization is scoped to one attempt or to one quiz, not both."));
+
+        if (request.SystemExecution && request.QuizId is null)
+            return RequestResponse<int>.Fail(Error.Validation("Attempt.ScopeRequired", "A system-scoped finalization must be limited to one quiz."));
 
         if (manual && (!Guid.TryParse(userId, out studentId) || studentId == Guid.Empty))
             return RequestResponse<int>.Fail(Error.Unauthorized("Student.Unauthorized", "You are not authenticated."));
@@ -40,6 +50,9 @@ public class FinalizeAttemptsCommandHandler : IRequestHandler<FinalizeAttemptsCo
         if (request.AttemptId is Guid attemptId)
             attempts = attempts.Where(a => a.Id == attemptId);
 
+        if (request.QuizId is Guid quizId)
+            attempts = attempts.Where(a => a.QuizId == quizId);
+
         attempts = manual
             ? attempts.Where(a => a.StudentId == studentId)
             : attempts.Where(a => a.Deadline <= now);
@@ -49,8 +62,7 @@ public class FinalizeAttemptsCommandHandler : IRequestHandler<FinalizeAttemptsCo
             .Select(a => new
             {
                 Attempt = a,
-                Score = Math.Round(
-                    100m * a.AttemptQuestions.Count(q =>
+                Score = Math.Round(100m * a.AttemptQuestions.Count(q =>
                         q.Answer != null && q.AttemptQuestionChoices.Any(c =>
                             c.IsCorrect && c.ChoiceId == q.Answer.SelectedChoiceId))
                     / a.AttemptQuestions.Count(), 2)
@@ -62,7 +74,7 @@ public class FinalizeAttemptsCommandHandler : IRequestHandler<FinalizeAttemptsCo
             .SetProperty(x => x.Attempt.Score, x => (decimal?)x.Score)
             .SetProperty(x => x.Attempt.Passed, x => (bool?)(x.Score >= x.Attempt.PassScoreSnapshot))
             .SetProperty(x => x.Attempt.UpdatedAt, now)
-            .SetProperty(x => x.Attempt.UpdatedBy, userId ?? AuditActors.System), cancellationToken);
+            .SetProperty(x => x.Attempt.UpdatedBy, manual ? userId : AuditActors.System), cancellationToken);
 
         if (!manual || updated > 0)
             return RequestResponse<int>.OK(updated);

@@ -14,19 +14,21 @@ using MediatR;
 
 namespace exam_system.Features.Attempts.StartAttempt.Handlers;
 
-public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrchestratorCommand, RequestResponse<StartAttemptResultDto>>
+public class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrchestratorCommand, RequestResponse<StartAttemptResultDto>>
 {
     private readonly IMediator _mediator;
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobs;
+    private readonly ILogger<StartAttemptOrchestratorHandler> _logger;
 
-    public StartAttemptOrchestratorHandler(IMediator mediator, ICurrentUserService currentUserService, IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobs)
+    public StartAttemptOrchestratorHandler(IMediator mediator,ICurrentUserService currentUserService,IUnitOfWork unitOfWork,IBackgroundJobClient backgroundJobs, ILogger<StartAttemptOrchestratorHandler> logger)
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
         _backgroundJobs = backgroundJobs;
+        _logger = logger;
     }
 
     public async Task<RequestResponse<StartAttemptResultDto>> Handle(StartAttemptOrchestratorCommand request, CancellationToken cancellationToken)
@@ -58,6 +60,9 @@ public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrch
         {
             if (activeAttemptResult.Data.QuizId == request.QuizId)
             {
+                var existingDeadline = DateTime.SpecifyKind(activeAttemptResult.Data.Deadline, DateTimeKind.Utc);
+                TryScheduleFinalization(activeAttemptResult.Data.Id, quiz.Id, studentId, existingDeadline);
+
                 // TODO Resume Attempt endpoint Existing unexpired attempt is returned with IsNewAttempt = false
                 return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(activeAttemptResult.Data.Id, IsNewAttempt: false));
             }
@@ -82,13 +87,13 @@ public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrch
             var startTime = DateTime.UtcNow;
             var deadline = startTime.AddMinutes(quiz.DurationMinutes);
 
-            var createdResult = await _mediator.Send(new CreateQuizAttemptCommand( studentId, quiz, questionsResult.Data, startTime), cancellationToken);
+            var createdResult = await _mediator.Send(new CreateQuizAttemptCommand(studentId, quiz, questionsResult.Data, startTime), cancellationToken);
             if (!createdResult.Success)
             {
                 if (ownsTransaction)
                 {
                     await _unitOfWork.RollbackAsync(cancellationToken);
-                 
+
                     if (createdResult.Errors.Any(e => e.Code == "Attempt.ActiveAttemptExists"))
                     {
                         var concurrent = await _mediator.Send(new GetActiveStudentAttemptQuery(studentId), cancellationToken);
@@ -96,6 +101,8 @@ public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrch
                             && concurrent.Data.QuizId == request.QuizId
                             && DateTime.SpecifyKind(concurrent.Data.Deadline, DateTimeKind.Utc) > DateTime.UtcNow)
                         {
+                            TryScheduleFinalization(concurrent.Data.Id, quiz.Id, studentId, DateTime.SpecifyKind(concurrent.Data.Deadline, DateTimeKind.Utc));
+
                             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(concurrent.Data.Id, IsNewAttempt: false));
                         }
                     }
@@ -108,7 +115,7 @@ public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrch
             if (ownsTransaction)
                 await _unitOfWork.CommitAsync(cancellationToken);
 
-            _backgroundJobs.Schedule<DelayedAttemptFinalizerJob>( job => job.FinalizeAsync(attemptId), new DateTimeOffset(deadline.AddSeconds(1)));
+            TryScheduleFinalization(attemptId, quiz.Id, studentId, deadline);
 
             return RequestResponse<StartAttemptResultDto>.OK(new StartAttemptResultDto(attemptId, IsNewAttempt: true));
         }
@@ -117,6 +124,23 @@ public  class StartAttemptOrchestratorHandler : IRequestHandler<StartAttemptOrch
             if (ownsTransaction && _unitOfWork.HasActiveTransaction)
                 await _unitOfWork.RollbackAsync(CancellationToken.None);
             throw;
+        }
+    }
+
+    private void TryScheduleFinalization(Guid attemptId, Guid quizId, Guid studentId, DateTime deadlineUtc)
+    {
+        try
+        {
+            _backgroundJobs.Schedule<DelayedAttemptFinalizerJob>(
+                job => job.FinalizeAsync(attemptId),
+                new DateTimeOffset(deadlineUtc.AddSeconds(1)));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError( exception, "Could not schedule the finalization job for attempt {AttemptId} on quiz {QuizId} for student {StudentId}. The attempt deadline is {DeadlineUtc}. The attempt stays open and the recovery job will finalize it.",
+                attemptId,
+                quizId,
+                studentId,deadlineUtc.ToString("O"));
         }
     }
 }
